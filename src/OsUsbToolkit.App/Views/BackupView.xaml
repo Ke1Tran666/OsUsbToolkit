@@ -4,38 +4,66 @@
     <Grid>
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
             <RowDefinition Height="*"/>
             <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
 
         <!-- Header -->
-        <StackPanel Grid.Row="0" Margin="0,0,0,14">
+        <StackPanel Grid.Row="0" Margin="0,0,0,12">
             <TextBlock Text="Sao Lưu &amp; Khôi Phục Dữ Liệu An Toàn" FontSize="22" FontWeight="Bold" Foreground="White"/>
-            <TextBlock Text="Tự động quét Desktop, Documents, Downloads, Hình ảnh, Bookmarks trình duyệt, Wi-Fi và Driver hệ thống kèm kiểm chứng mã băm SHA-256."
-                       FontSize="13" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,5,0,0"/>
+            <TextBlock Text="Hỗ trợ quét dữ liệu User mặc định hoặc quét toàn bộ thư mục / tệp của bất kỳ ổ đĩa nào (vd: D:\), kiểm chứng mã băm SHA-256 và khôi phục 1-click."
+                       FontSize="13" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,5,0,0" TextWrapping="Wrap"/>
         </StackPanel>
 
+        <!-- Custom Drive / Folder Scanner Bar -->
+        <Border Grid.Row="1" Style="{StaticResource CardBorderStyle}">
+            <StackPanel>
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="185"/>
+                        <ColumnDefinition Width="8"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="8"/>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="8"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+
+                    <TextBlock Text="Quét ổ / thư mục chỉ định:" VerticalAlignment="Center" FontWeight="SemiBold" Margin="0,0,10,0"/>
+                    <ComboBox Grid.Column="1" ItemsSource="{Binding AvailableDrives}" SelectedItem="{Binding SelectedQuickDrive}" Height="34"/>
+                    <TextBox Grid.Column="3" Text="{Binding CustomScanPath, UpdateSourceTrigger=PropertyChanged}"
+                             Tag="Nhập hoặc chọn ổ đĩa / thư mục (vd: D:\)..."/>
+                    <Button Grid.Column="5" Content="Chọn..." Command="{Binding BrowseCustomScanPathCommand}" Style="{StaticResource SecondaryButtonStyle}"/>
+                    <Button Grid.Column="7" Content="Quét toàn bộ ổ / thư mục" Command="{Binding ScanCustomPathCommand}" Style="{StaticResource PrimaryButtonStyle}"/>
+                </Grid>
+
+                <WrapPanel Margin="0,9,0,0" VerticalAlignment="Center">
+                    <CheckBox Content="Thay danh sách hiện tại khi quét ổ / thư mục mới" IsChecked="{Binding ReplaceListOnCustomScan}" Margin="0,0,18,0"/>
+                    <Button Content="Quét dữ liệu User mặc định" Command="{Binding RescanSourcesCommand}" Style="{StaticResource SecondaryButtonStyle}" Padding="10,5" FontSize="12" Margin="0,0,8,0"/>
+                    <Button Content="+ Thêm 1 thư mục" Command="{Binding AddCustomFolderCommand}" Style="{StaticResource SecondaryButtonStyle}" Padding="10,5" FontSize="12" Margin="0,0,8,0"/>
+                    <Button Content="Chọn tất cả" Command="{Binding SelectAllSourcesCommand}" Style="{StaticResource SecondaryButtonStyle}" Padding="10,5" FontSize="12" Margin="0,0,8,0"/>
+                    <Button Content="Bỏ chọn" Command="{Binding ClearSelectionSourcesCommand}" Style="{StaticResource SecondaryButtonStyle}" Padding="10,5" FontSize="12"/>
+                </WrapPanel>
+            </StackPanel>
+        </Border>
+
         <!-- Backup Sources & Options -->
-        <Grid Grid.Row="1" Margin="0,0,0,12">
+        <Grid Grid.Row="2" Margin="0,0,0,12">
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="1.4*"/>
+                <ColumnDefinition Width="1.45*"/>
                 <ColumnDefinition Width="12"/>
                 <ColumnDefinition Width="1*"/>
             </Grid.ColumnDefinitions>
 
             <Border Grid.Column="0" Style="{StaticResource CardBorderStyle}" Margin="0">
                 <DockPanel>
-                    <DockPanel DockPanel.Dock="Top" Margin="0,0,0,10">
-                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-                            <Button Content="+ Thêm thư mục..." Command="{Binding AddCustomFolderCommand}" Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,8,0"/>
-                            <Button Content="Quét lại" Command="{Binding RescanSourcesCommand}" Style="{StaticResource SecondaryButtonStyle}"/>
-                        </StackPanel>
-                        <TextBlock Text="Dữ liệu cần sao lưu" FontSize="14.5" FontWeight="SemiBold" VerticalAlignment="Center"/>
-                    </DockPanel>
+                    <TextBlock DockPanel.Dock="Top" Text="Danh sách thư mục &amp; tệp đã quét" FontSize="14.5" FontWeight="SemiBold" Margin="0,0,0,10"/>
 
                     <DataGrid ItemsSource="{Binding Sources}" IsReadOnly="True">
                         <DataGrid.Columns>
-                            <DataGridTemplateColumn Header="Chọn" Width="58">
+                            <DataGridTemplateColumn Header="Chọn" Width="54">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
                                         <CheckBox Style="{StaticResource GridCheckBoxStyle}"
@@ -43,8 +71,9 @@
                                     </DataTemplate>
                                 </DataGridTemplateColumn.CellTemplate>
                             </DataGridTemplateColumn>
-                            <DataGridTextColumn Header="Mục dữ liệu" Binding="{Binding Name}" Width="185" IsReadOnly="True" ElementStyle="{StaticResource DataGridCellTextStyle}"/>
-                            <DataGridTextColumn Header="Dung lượng" Binding="{Binding SizeFormatted}" Width="92" IsReadOnly="True" ElementStyle="{StaticResource DataGridCellTextStyle}"/>
+                            <DataGridTextColumn Header="Mục dữ liệu" Binding="{Binding Name}" Width="180" IsReadOnly="True" ElementStyle="{StaticResource DataGridCellTextStyle}"/>
+                            <DataGridTextColumn Header="Số tệp" Binding="{Binding FilesFormatted}" Width="82" IsReadOnly="True" ElementStyle="{StaticResource DataGridCellTextStyle}"/>
+                            <DataGridTextColumn Header="Dung lượng" Binding="{Binding SizeFormatted}" Width="88" IsReadOnly="True" ElementStyle="{StaticResource DataGridCellTextStyle}"/>
                             <DataGridTextColumn Header="Đường dẫn" Binding="{Binding SourcePath}" Width="*" IsReadOnly="True" ElementStyle="{StaticResource DataGridCellTextStyle}"/>
                         </DataGrid.Columns>
                     </DataGrid>
@@ -58,7 +87,7 @@
                         <TextBlock Text="Cấu hình Sao lưu (Trước khi cài HĐH)" FontSize="14.5" FontWeight="SemiBold" Margin="0,0,0,10"/>
 
                         <TextBlock Text="Thư mục lưu bản sao lưu (USB / Ổ đĩa ngoài / Phân vùng khác):" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,5"/>
-                        <Grid Margin="0,0,0,12">
+                        <Grid Margin="0,0,0,10">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*"/>
                                 <ColumnDefinition Width="Auto"/>
@@ -68,9 +97,9 @@
                             <Button Grid.Column="1" Content="Chọn..." Command="{Binding BrowseDestinationCommand}" Style="{StaticResource SecondaryButtonStyle}"/>
                         </Grid>
 
-                        <CheckBox Content="Sao lưu mật khẩu &amp; cấu hình Wi-Fi (netsh wlan)" IsChecked="{Binding IncludeWifiProfiles}" Margin="0,0,0,7"/>
-                        <CheckBox Content="Xuất toàn bộ Driver hiện tại của máy (pnputil)" IsChecked="{Binding IncludeExportedDrivers}" Margin="0,0,0,7"/>
-                        <CheckBox Content="Tạo &amp; kiểm chứng mã băm SHA-256 chống lỗi file" IsChecked="{Binding VerifySha256}" Margin="0,0,0,14"/>
+                        <CheckBox Content="Sao lưu mật khẩu &amp; cấu hình Wi-Fi (netsh wlan)" IsChecked="{Binding IncludeWifiProfiles}" Margin="0,0,0,6"/>
+                        <CheckBox Content="Xuất toàn bộ Driver hiện tại của máy (pnputil)" IsChecked="{Binding IncludeExportedDrivers}" Margin="0,0,0,6"/>
+                        <CheckBox Content="Tạo &amp; kiểm chứng mã băm SHA-256 chống lỗi file" IsChecked="{Binding VerifySha256}" Margin="0,0,0,12"/>
 
                         <StackPanel Orientation="Horizontal">
                             <Button Content="Bắt đầu Sao lưu ngay" Command="{Binding StartBackupCommand}" Style="{StaticResource PrimaryButtonStyle}" Margin="0,0,8,0"/>
@@ -83,7 +112,7 @@
                     <StackPanel>
                         <TextBlock Text="Khôi phục dữ liệu (Sau khi cài HĐH xong)" FontSize="14.5" FontWeight="SemiBold" Margin="0,0,0,8"/>
                         <TextBlock Text="Chọn file backup_manifest.json từ USB hoặc ổ lưu trữ:" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,5"/>
-                        <Grid Margin="0,0,0,12">
+                        <Grid Margin="0,0,0,10">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*"/>
                                 <ColumnDefinition Width="Auto"/>
@@ -99,11 +128,11 @@
         </Grid>
 
         <!-- Progress & Log -->
-        <Border Grid.Row="2" Style="{StaticResource CardBorderStyle}" Margin="0">
+        <Border Grid.Row="3" Style="{StaticResource CardBorderStyle}" Margin="0">
             <StackPanel>
-                <TextBlock Text="{Binding StatusMessage}" FontSize="12.5" Foreground="#93C5FD" Margin="0,0,0,7"/>
+                <TextBlock Text="{Binding StatusMessage}" FontSize="12.5" Foreground="#93C5FD" Margin="0,0,0,7" TextWrapping="Wrap"/>
                 <ProgressBar Value="{Binding ProgressPercent}" Maximum="100" Margin="0,0,0,9"/>
-                <TextBox Text="{Binding LogOutput, Mode=OneWay}" IsReadOnly="True" Height="74"
+                <TextBox Text="{Binding LogOutput, Mode=OneWay}" IsReadOnly="True" Height="68"
                          VerticalContentAlignment="Top" Padding="10,8"
                          FontFamily="Consolas" FontSize="11.5" VerticalScrollBarVisibility="Auto"/>
             </StackPanel>

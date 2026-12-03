@@ -15,7 +15,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyDescriptionAttribute(("All-in-One USB OS Deployment, Compatibility Check, Backup, Driver & Essential Sof" +
     "tware Toolkit"))]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+0b5b735a5eda7a6f686c6420c9a7cd0033d2977d")]
 [assembly: System.Reflection.AssemblyProductAttribute("OS USB Toolkit")]
 [assembly: System.Reflection.AssemblyTitleAttribute("OsUsbToolkit")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

@@ -12,17 +12,19 @@
         <!-- Header -->
         <StackPanel Grid.Row="0" Margin="0,0,0,14">
             <TextBlock Text="Cài Đặt Phần Mềm Cơ Bản Cần Thiết (Silent Batch)" FontSize="22" FontWeight="Bold" Foreground="White"/>
-            <TextBlock Text="Cài đặt tự động không cần bấm Next qua WinGet (Online) kết hợp dự phòng bộ cài .exe/.msi ngay trên USB (Offline)."
-                       FontSize="13" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,5,0,0"/>
+            <TextBlock Text="Tự động quét máy nhận diện phần mềm đã cài đặt, đồng thời hỗ trợ cài hàng loạt im lặng qua WinGet (Online) hoặc bộ cài .exe/.msi trên USB (Offline)."
+                       FontSize="13" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,5,0,0" TextWrapping="Wrap"/>
         </StackPanel>
 
         <!-- Controls -->
         <Border Grid.Row="1" Style="{StaticResource CardBorderStyle}">
             <WrapPanel VerticalAlignment="Center">
                 <TextBlock Text="Chế độ cài:" VerticalAlignment="Center" FontWeight="SemiBold" Margin="0,0,8,6"/>
-                <ComboBox ItemsSource="{Binding AvailableModes}" SelectedItem="{Binding SelectedMode}" Width="145" Height="34" Margin="0,0,14,6"/>
-                <Button Content="Cài đặt các phần mềm đã chọn" Command="{Binding InstallSelectedCommand}" Style="{StaticResource SuccessButtonStyle}" Margin="0,0,10,6"/>
-                <Button Content="Chọn bộ mặc định" Command="{Binding SelectDefaultCommand}" Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,8,6"/>
+                <ComboBox ItemsSource="{Binding AvailableModes}" SelectedItem="{Binding SelectedMode}" Width="140" Height="34" Margin="0,0,12,6"/>
+                <Button Content="Quét phần mềm đã cài" Command="{Binding ScanInstalledCommand}" Style="{StaticResource PrimaryButtonStyle}" Margin="0,0,8,6"/>
+                <Button Content="Cài đặt đã chọn" Command="{Binding InstallSelectedCommand}" Style="{StaticResource SuccessButtonStyle}" Margin="0,0,10,6"/>
+                <Button Content="Mặc định (chưa cài)" Command="{Binding SelectDefaultCommand}" Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,8,6"/>
+                <Button Content="Chọn chưa cài" Command="{Binding SelectMissingCommand}" Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,8,6"/>
                 <Button Content="Chọn tất cả" Command="{Binding SelectAllCommand}" Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,8,6"/>
                 <Button Content="Bỏ chọn" Command="{Binding SelectNoneCommand}" Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,8,6"/>
                 <Button Content="Mở apps_offline" Command="{Binding OpenOfflineAppsFolderCommand}" Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,0,6"/>
@@ -42,10 +44,38 @@
                         </DataGridTemplateColumn.CellTemplate>
                     </DataGridTemplateColumn>
                     <DataGridTextColumn Header="Tên phần mềm" Binding="{Binding Item.Name}" Width="1.25*" IsReadOnly="True" ElementStyle="{StaticResource DataGridCellTextStyle}"/>
-                    <DataGridTextColumn Header="Danh mục" Binding="{Binding Item.Category}" Width="160" IsReadOnly="True" ElementStyle="{StaticResource DataGridCellTextStyle}"/>
-                    <DataGridTextColumn Header="Nguồn cài" Binding="{Binding OfflineBadge}" Width="135" IsReadOnly="True" ElementStyle="{StaticResource DataGridCellTextStyle}"/>
-                    <DataGridTextColumn Header="Trạng thái" Binding="{Binding InstallStatus}" Width="170" IsReadOnly="True" ElementStyle="{StaticResource DataGridCellTextStyle}"/>
-                    <DataGridTextColumn Header="Mô tả" Binding="{Binding Item.Description}" Width="1.4*" IsReadOnly="True" ElementStyle="{StaticResource DataGridCellTextStyle}"/>
+                    <DataGridTextColumn Header="Danh mục" Binding="{Binding Item.Category}" Width="155" IsReadOnly="True" ElementStyle="{StaticResource DataGridCellTextStyle}"/>
+                    <DataGridTextColumn Header="Nguồn cài" Binding="{Binding OfflineBadge}" Width="132" IsReadOnly="True" ElementStyle="{StaticResource DataGridCellTextStyle}"/>
+                    <DataGridTemplateColumn Header="Trạng thái" Width="195">
+                        <DataGridTemplateColumn.CellTemplate>
+                            <DataTemplate>
+                                <Border CornerRadius="5" Padding="9,3" HorizontalAlignment="Left" VerticalAlignment="Center">
+                                    <Border.Style>
+                                        <Style TargetType="Border">
+                                            <Setter Property="Background" Value="#1E293B"/>
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding StatusKind}" Value="Installed">
+                                                    <Setter Property="Background" Value="#065F46"/>
+                                                </DataTrigger>
+                                                <DataTrigger Binding="{Binding StatusKind}" Value="Success">
+                                                    <Setter Property="Background" Value="#047857"/>
+                                                </DataTrigger>
+                                                <DataTrigger Binding="{Binding StatusKind}" Value="Installing">
+                                                    <Setter Property="Background" Value="#1E40AF"/>
+                                                </DataTrigger>
+                                                <DataTrigger Binding="{Binding StatusKind}" Value="Failed">
+                                                    <Setter Property="Background" Value="#991B1B"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Border.Style>
+                                    <TextBlock Text="{Binding InstallStatus}" FontSize="11.5" FontWeight="SemiBold" Foreground="White"
+                                               TextTrimming="CharacterEllipsis" ToolTip="{Binding InstallStatus}"/>
+                                </Border>
+                            </DataTemplate>
+                        </DataGridTemplateColumn.CellTemplate>
+                    </DataGridTemplateColumn>
+                    <DataGridTextColumn Header="Mô tả" Binding="{Binding Item.Description}" Width="1.35*" IsReadOnly="True" ElementStyle="{StaticResource DataGridCellTextStyle}"/>
                 </DataGrid.Columns>
             </DataGrid>
         </Border>
@@ -53,8 +83,8 @@
         <!-- Status & Log -->
         <Border Grid.Row="3" Style="{StaticResource CardBorderStyle}" Margin="0">
             <StackPanel>
-                <TextBlock Text="{Binding StatusMessage}" FontSize="12.5" Foreground="#93C5FD" Margin="0,0,0,7"/>
-                <TextBox Text="{Binding LogOutput, Mode=OneWay}" IsReadOnly="True" Height="98"
+                <TextBlock Text="{Binding StatusMessage}" FontSize="12.5" Foreground="#93C5FD" Margin="0,0,0,7" TextWrapping="Wrap"/>
+                <TextBox Text="{Binding LogOutput, Mode=OneWay}" IsReadOnly="True" Height="94"
                          VerticalContentAlignment="Top" Padding="10,8"
                          FontFamily="Consolas" FontSize="11.5" VerticalScrollBarVisibility="Auto"/>
             </StackPanel>

@@ -43,3 +43,4 @@ D:\job\Project\OsUsbToolkit\src\OsUsbToolkit.App\obj\Release\net8.0-windows\ref\
 D:\job\Project\OsUsbToolkit\src\OsUsbToolkit.App\bin\Release\net8.0-windows\Assets\iso_catalog.json
 D:\job\Project\OsUsbToolkit\src\OsUsbToolkit.App\obj\Release\net8.0-windows\Views\IsoDownloadView.baml
 D:\job\Project\OsUsbToolkit\src\OsUsbToolkit.App\obj\Release\net8.0-windows\Views\IsoDownloadView.g.cs
+D:\job\Project\OsUsbToolkit\src\OsUsbToolkit.App\obj\Release\net8.0-windows\OsUsbToolkit.App.sourcelink.json

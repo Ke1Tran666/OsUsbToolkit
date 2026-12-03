@@ -56,4 +56,28 @@ public class SoftwareCatalogTests
             if (Directory.Exists(tempDir)) Directory.Delete(tempDir, true);
         }
     }
+
+    [Fact]
+    public void MatchInstalledSoftware_DetectsInstalledAppsAndVersionsFromRegistryEntries()
+    {
+        var items = new List<SoftwareItem>
+        {
+            new() { Id = "google-chrome", Name = "Google Chrome", DetectDisplayNames = new List<string> { "Google Chrome" } },
+            new() { Id = "wps-office", Name = "WPS Office", DetectDisplayNames = new List<string> { "WPS Office" } },
+            new() { Id = "vlc", Name = "VLC Media Player", DetectDisplayNames = new List<string> { "VLC media player" } }
+        };
+
+        var fakeRegistry = new List<(string DisplayName, string? Version)>
+        {
+            ("Google Chrome", "131.0.6778.86"),
+            ("WPS Office (12.2.0.17115)", "12.2.0.17115")
+        };
+
+        var detections = SoftwareInstallerService.MatchInstalledSoftware(items, fakeRegistry, checkFileSystem: false);
+
+        Assert.True(detections["google-chrome"].IsInstalled);
+        Assert.Equal("131.0.6778.86", detections["google-chrome"].DetectedVersion);
+        Assert.True(detections["wps-office"].IsInstalled);
+        Assert.False(detections["vlc"].IsInstalled);
+    }
 }

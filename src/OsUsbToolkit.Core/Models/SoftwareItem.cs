@@ -34,6 +34,19 @@ public class SoftwareItem
 
     [JsonPropertyName("description")]
     public string Description { get; set; } = string.Empty;
+
+    [JsonPropertyName("detectDisplayNames")]
+    public List<string> DetectDisplayNames { get; set; } = new();
+
+    [JsonPropertyName("detectPaths")]
+    public List<string> DetectPaths { get; set; } = new();
+}
+
+public class InstalledAppDetection
+{
+    public bool IsInstalled { get; set; }
+    public string? DetectedVersion { get; set; }
+    public string? MatchedBy { get; set; }
 }
 
 public class SoftwareInstallResult

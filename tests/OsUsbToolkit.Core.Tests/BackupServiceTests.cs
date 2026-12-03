@@ -107,4 +107,36 @@ public class BackupServiceTests
             if (Directory.Exists(root)) Directory.Delete(root, true);
         }
     }
+
+    [Fact]
+    public void ScanCustomRoot_FindsSubfoldersAndRootFilesAndSkipsSystemFolders()
+    {
+        var fakeDrive = Path.Combine(Path.GetTempPath(), "OsUsbToolkit_ScanDrive_" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(Path.Combine(fakeDrive, "Projects", "App1"));
+        Directory.CreateDirectory(Path.Combine(fakeDrive, "Photos"));
+        Directory.CreateDirectory(Path.Combine(fakeDrive, "$RECYCLE.BIN"));
+        Directory.CreateDirectory(Path.Combine(fakeDrive, "System Volume Information"));
+
+        File.WriteAllText(Path.Combine(fakeDrive, "Projects", "App1", "code.cs"), "class A {}");
+        File.WriteAllText(Path.Combine(fakeDrive, "Photos", "pic1.jpg"), "1234567890");
+        File.WriteAllText(Path.Combine(fakeDrive, "root_notes.txt"), "hello root");
+        File.WriteAllText(Path.Combine(fakeDrive, "$RECYCLE.BIN", "deleted.tmp"), "ignore me");
+
+        try
+        {
+            var service = new BackupService();
+            var items = service.ScanCustomRoot(fakeDrive);
+
+            Assert.Equal(3, items.Count); // Projects, Photos, root_notes.txt
+            Assert.Contains(items, i => i.SourcePath.EndsWith("Projects") && i.EstimatedFiles == 1);
+            Assert.Contains(items, i => i.SourcePath.EndsWith("Photos") && i.EstimatedFiles == 1);
+            Assert.Contains(items, i => i.SourcePath.EndsWith("root_notes.txt") && i.EstimatedFiles == 1);
+            Assert.DoesNotContain(items, i => i.SourcePath.Contains("$RECYCLE.BIN"));
+            Assert.DoesNotContain(items, i => i.SourcePath.Contains("System Volume Information"));
+        }
+        finally
+        {
+            if (Directory.Exists(fakeDrive)) Directory.Delete(fakeDrive, true);
+        }
+    }
 }

@@ -49,6 +49,126 @@ public class BackupService
         return items;
     }
 
+    private static readonly HashSet<string> SkippedSystemEntries = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "$RECYCLE.BIN",
+        "System Volume Information",
+        "Recovery",
+        "Config.Msi",
+        "MSOCache",
+        "$WinREAgent",
+        "$SysReset",
+        "pagefile.sys",
+        "hiberfil.sys",
+        "swapfile.sys",
+        "DumpStack.log.tmp"
+    };
+
+    public Task<List<BackupSourceItem>> ScanCustomRootAsync(
+        string rootPath,
+        IProgress<string>? status = null,
+        CancellationToken ct = default)
+    {
+        return Task.Run(() => ScanCustomRoot(rootPath, status, ct), ct);
+    }
+
+    public List<BackupSourceItem> ScanCustomRoot(
+        string rootPath,
+        IProgress<string>? status = null,
+        CancellationToken ct = default)
+    {
+        if (string.IsNullOrWhiteSpace(rootPath) || !Directory.Exists(rootPath))
+        {
+            throw new DirectoryNotFoundException($"Không tìm thấy thư mục hoặc ổ đĩa: {rootPath}");
+        }
+
+        var normalizedRoot = Path.GetFullPath(rootPath);
+        var driveLetter = Path.GetPathRoot(normalizedRoot)?.TrimEnd('\\', ':') ?? "Custom";
+        bool isDriveRoot = normalizedRoot.TrimEnd('\\').Equals(Path.GetPathRoot(normalizedRoot)?.TrimEnd('\\'), StringComparison.OrdinalIgnoreCase);
+        var prefixLabel = isDriveRoot ? $"[{driveLetter}:\\]" : $"[{Path.GetFileName(normalizedRoot.TrimEnd('\\'))}]";
+        var categoryPrefix = isDriveRoot ? $"Drive_{driveLetter}" : $"Folder_{SanitizeSegment(Path.GetFileName(normalizedRoot.TrimEnd('\\')))}";
+
+        var items = new List<BackupSourceItem>();
+
+        // 1. Scan all top-level subfolders (recursively counting files & size)
+        string[] subDirs = Array.Empty<string>();
+        try
+        {
+            subDirs = Directory.GetDirectories(normalizedRoot);
+        }
+        catch
+        {
+            // Ignore unreadable root
+        }
+
+        foreach (var dir in subDirs.OrderBy(d => d, StringComparer.OrdinalIgnoreCase))
+        {
+            ct.ThrowIfCancellationRequested();
+            var dirName = Path.GetFileName(dir);
+            if (string.IsNullOrEmpty(dirName) || SkippedSystemEntries.Contains(dirName)) continue;
+
+            try
+            {
+                var attr = File.GetAttributes(dir);
+                if ((attr & FileAttributes.ReparsePoint) != 0) continue;
+            }
+            catch
+            {
+                continue;
+            }
+
+            status?.Report($"Đang quét thư mục: {dir}...");
+            var (bytes, count) = MeasurePathSafe(dir, ct);
+            items.Add(new BackupSourceItem
+            {
+                Name = $"{prefixLabel} {dirName}",
+                SourcePath = dir,
+                Category = $"{categoryPrefix}_{SanitizeSegment(dirName)}",
+                IsSelected = true,
+                EstimatedBytes = bytes,
+                EstimatedFiles = count
+            });
+        }
+
+        // 2. Scan all files directly in the root folder/drive
+        string[] rootFiles = Array.Empty<string>();
+        try
+        {
+            rootFiles = Directory.GetFiles(normalizedRoot);
+        }
+        catch
+        {
+            // Ignore
+        }
+
+        foreach (var file in rootFiles.OrderBy(f => f, StringComparer.OrdinalIgnoreCase))
+        {
+            ct.ThrowIfCancellationRequested();
+            var fileName = Path.GetFileName(file);
+            if (string.IsNullOrEmpty(fileName) || SkippedSystemEntries.Contains(fileName)) continue;
+
+            try
+            {
+                var fi = new FileInfo(file);
+                items.Add(new BackupSourceItem
+                {
+                    Name = $"{prefixLabel} {fileName}",
+                    SourcePath = fi.FullName,
+                    Category = $"{categoryPrefix}_RootFiles",
+                    IsSelected = true,
+                    EstimatedBytes = fi.Length,
+                    EstimatedFiles = 1
+                });
+            }
+            catch
+            {
+                // Ignore inaccessible file
+            }
+        }
+
+        return items;
+    }
+
     public List<string> DiscoverOfflineWindowsUserProfiles()
     {
         var profiles = new List<string>();
@@ -107,6 +227,8 @@ public class BackupService
             IncludesExportedDrivers = includeExportedDrivers
         };
 
+        var fullDestRoot = Path.GetFullPath(destinationRoot).TrimEnd('\\') + "\\";
+
         // Enumerate all files to copy
         var fileWorkList = new List<(string Category, string SourceFile, string RelativeDest, long Length)>();
         foreach (var src in sources)
@@ -114,17 +236,21 @@ public class BackupService
             cancellationToken.ThrowIfCancellationRequested();
             if (File.Exists(src.SourcePath))
             {
+                var fullSrcFile = Path.GetFullPath(src.SourcePath);
+                if (fullSrcFile.StartsWith(fullDestRoot, StringComparison.OrdinalIgnoreCase)) continue;
                 var fi = new FileInfo(src.SourcePath);
                 var rel = Path.Combine("Data", SanitizeSegment(src.Category), fi.Name);
                 fileWorkList.Add((src.Category, fi.FullName, rel, fi.Length));
             }
             else if (Directory.Exists(src.SourcePath))
             {
-                foreach (var file in EnumerateFilesSafe(src.SourcePath))
+                foreach (var file in EnumerateFilesSafe(src.SourcePath, cancellationToken))
                 {
                     cancellationToken.ThrowIfCancellationRequested();
                     try
                     {
+                        var fullSrcFile = Path.GetFullPath(file);
+                        if (fullSrcFile.StartsWith(fullDestRoot, StringComparison.OrdinalIgnoreCase)) continue;
                         var fi = new FileInfo(file);
                         var innerRel = Path.GetRelativePath(src.SourcePath, file);
                         var rel = Path.Combine("Data", SanitizeSegment(src.Category), innerRel);
@@ -400,7 +526,7 @@ public class BackupService
         return Convert.ToHexString(hash).ToLowerInvariant();
     }
 
-    private static (long Bytes, int Files) MeasurePathSafe(string path)
+    private static (long Bytes, int Files) MeasurePathSafe(string path, CancellationToken ct = default)
     {
         if (File.Exists(path))
         {
@@ -409,8 +535,9 @@ public class BackupService
 
         long bytes = 0;
         int files = 0;
-        foreach (var file in EnumerateFilesSafe(path))
+        foreach (var file in EnumerateFilesSafe(path, ct))
         {
+            ct.ThrowIfCancellationRequested();
             try
             {
                 bytes += new FileInfo(file).Length;
@@ -424,13 +551,14 @@ public class BackupService
         return (bytes, files);
     }
 
-    private static IEnumerable<string> EnumerateFilesSafe(string rootDir)
+    private static IEnumerable<string> EnumerateFilesSafe(string rootDir, CancellationToken ct = default)
     {
         var pending = new Stack<string>();
         pending.Push(rootDir);
 
         while (pending.Count > 0)
         {
+            ct.ThrowIfCancellationRequested();
             var current = pending.Pop();
             string[] files;
             try
@@ -442,12 +570,19 @@ public class BackupService
                 continue;
             }
 
-            foreach (var f in files) yield return f;
+            foreach (var f in files)
+            {
+                var name = Path.GetFileName(f);
+                if (SkippedSystemEntries.Contains(name)) continue;
+                yield return f;
+            }
 
             try
             {
                 foreach (var sub in Directory.GetDirectories(current))
                 {
+                    var name = Path.GetFileName(sub);
+                    if (SkippedSystemEntries.Contains(name)) continue;
                     var attr = File.GetAttributes(sub);
                     if ((attr & FileAttributes.ReparsePoint) != 0) continue; // Avoid symlink loops
                     pending.Push(sub);

@@ -7,7 +7,9 @@
     "offlineRelativePath": "ChromeSetup.exe",
     "silentArgs": "/silent /install",
     "isDefaultSelected": true,
-    "description": "Trình duyệt web phổ biến nhất."
+    "description": "Trình duyệt web phổ biến nhất.",
+    "detectDisplayNames": ["Google Chrome"],
+    "detectPaths": ["%ProgramFiles%\\Google\\Chrome\\Application\\chrome.exe", "%ProgramFiles(x86)%\\Google\\Chrome\\Application\\chrome.exe"]
   },
   {
     "id": "mozilla-firefox",
@@ -17,7 +19,9 @@
     "offlineRelativePath": "FirefoxSetup.exe",
     "silentArgs": "-ms",
     "isDefaultSelected": false,
-    "description": "Trình duyệt mã nguồn mở bảo mật cao."
+    "description": "Trình duyệt mã nguồn mở bảo mật cao.",
+    "detectDisplayNames": ["Mozilla Firefox"],
+    "detectPaths": ["%ProgramFiles%\\Mozilla Firefox\\firefox.exe", "%ProgramFiles(x86)%\\Mozilla Firefox\\firefox.exe"]
   },
   {
     "id": "brave-browser",
@@ -27,7 +31,9 @@
     "offlineRelativePath": "BraveSetup.exe",
     "silentArgs": "--silent --install",
     "isDefaultSelected": false,
-    "description": "Trình duyệt tích hợp chặn quảng cáo sẵn."
+    "description": "Trình duyệt tích hợp chặn quảng cáo sẵn.",
+    "detectDisplayNames": ["Brave"],
+    "detectPaths": ["%ProgramFiles%\\BraveSoftware\\Brave-Browser\\Application\\brave.exe", "%LOCALAPPDATA%\\BraveSoftware\\Brave-Browser\\Application\\brave.exe"]
   },
   {
     "id": "evkey",
@@ -37,7 +43,9 @@
     "offlineRelativePath": "EVKeySetup.exe",
     "silentArgs": "/S",
     "isDefaultSelected": true,
-    "description": "Bộ gõ tiếng Việt ổn định, sửa lỗi dấu gạch chân trên trình duyệt."
+    "description": "Bộ gõ tiếng Việt ổn định, sửa lỗi dấu gạch chân trên trình duyệt.",
+    "detectDisplayNames": ["EVKey"],
+    "detectPaths": ["%ProgramFiles%\\EVKey\\EVKey64.exe", "%LOCALAPPDATA%\\EVKey\\EVKey64.exe"]
   },
   {
     "id": "wps-office",
@@ -47,7 +55,9 @@
     "offlineRelativePath": "WPSOfficeSetup.exe",
     "silentArgs": "/S",
     "isDefaultSelected": true,
-    "description": "Bộ ứng dụng văn phòng nhẹ, giao diện giống Microsoft Office, mở mượt Word/Excel/PPT/PDF."
+    "description": "Bộ ứng dụng văn phòng nhẹ, giao diện giống Microsoft Office, mở mượt Word/Excel/PPT/PDF.",
+    "detectDisplayNames": ["WPS Office"],
+    "detectPaths": ["%LOCALAPPDATA%\\Kingsoft\\WPS Office\\ksolaunch.exe", "%ProgramFiles(x86)%\\Kingsoft\\WPS Office\\ksolaunch.exe"]
   },
   {
     "id": "libreoffice",
@@ -57,7 +67,9 @@
     "offlineRelativePath": "LibreOffice.msi",
     "silentArgs": "/qn /norestart",
     "isDefaultSelected": true,
-    "description": "Bộ ứng dụng văn phòng miễn phí (Word, Excel, PowerPoint)."
+    "description": "Bộ ứng dụng văn phòng miễn phí (Word, Excel, PowerPoint).",
+    "detectDisplayNames": ["LibreOffice"],
+    "detectPaths": ["%ProgramFiles%\\LibreOffice\\program\\soffice.exe"]
   },
   {
     "id": "onlyoffice",
@@ -67,7 +79,9 @@
     "offlineRelativePath": "OnlyOfficeSetup.exe",
     "silentArgs": "/VERYSILENT /NORESTART",
     "isDefaultSelected": false,
-    "description": "Bộ văn phòng tương thích cao với định dạng Microsoft Office."
+    "description": "Bộ văn phòng tương thích cao với định dạng Microsoft Office.",
+    "detectDisplayNames": ["ONLYOFFICE Desktop Editors"],
+    "detectPaths": ["%ProgramFiles%\\ONLYOFFICE\\DesktopEditors\\DesktopEditors.exe"]
   },
   {
     "id": "sumatrapdf",
@@ -77,7 +91,9 @@
     "offlineRelativePath": "SumatraPDF-Setup.exe",
     "silentArgs": "-s -all-users",
     "isDefaultSelected": true,
-    "description": "Trình đọc file PDF, EPUB siêu nhẹ, mở tức thì."
+    "description": "Trình đọc file PDF, EPUB siêu nhẹ, mở tức thì.",
+    "detectDisplayNames": ["SumatraPDF"],
+    "detectPaths": ["%ProgramFiles%\\SumatraPDF\\SumatraPDF.exe", "%LOCALAPPDATA%\\SumatraPDF\\SumatraPDF.exe"]
   },
   {
     "id": "foxit-pdf",
@@ -87,7 +103,9 @@
     "offlineRelativePath": "FoxitReaderSetup.exe",
     "silentArgs": "/VERYSILENT /NORESTART",
     "isDefaultSelected": false,
-    "description": "Trình đọc và ghi chú PDF chuyên nghiệp."
+    "description": "Trình đọc và ghi chú PDF chuyên nghiệp.",
+    "detectDisplayNames": ["Foxit PDF Reader", "Foxit Reader"],
+    "detectPaths": ["%ProgramFiles(x86)%\\Foxit Software\\Foxit PDF Reader\\FoxitPDFReader.exe"]
   },
   {
     "id": "7zip",
@@ -97,7 +115,9 @@
     "offlineRelativePath": "7z-x64.exe",
     "silentArgs": "/S",
     "isDefaultSelected": true,
-    "description": "Công cụ nén và giải nén miễn phí (.zip, .rar, .7z, .tar)."
+    "description": "Công cụ nén và giải nén miễn phí (.zip, .rar, .7z, .tar).",
+    "detectDisplayNames": ["7-Zip"],
+    "detectPaths": ["%ProgramFiles%\\7-Zip\\7zFM.exe", "%ProgramFiles(x86)%\\7-Zip\\7zFM.exe"]
   },
   {
     "id": "winrar",
@@ -107,7 +127,9 @@
     "offlineRelativePath": "winrar-x64.exe",
     "silentArgs": "/S",
     "isDefaultSelected": false,
-    "description": "Trình giải nén file RAR/ZIP quen thuộc."
+    "description": "Trình giải nén file RAR/ZIP quen thuộc.",
+    "detectDisplayNames": ["WinRAR"],
+    "detectPaths": ["%ProgramFiles%\\WinRAR\\WinRAR.exe", "%ProgramFiles(x86)%\\WinRAR\\WinRAR.exe"]
   },
   {
     "id": "everything",
@@ -117,7 +139,9 @@
     "offlineRelativePath": "Everything-Setup.exe",
     "silentArgs": "/S",
     "isDefaultSelected": true,
-    "description": "Tìm kiếm mọi file trên máy tính chỉ trong tích tắc."
+    "description": "Tìm kiếm mọi file trên máy tính chỉ trong tích tắc.",
+    "detectDisplayNames": ["Everything"],
+    "detectPaths": ["%ProgramFiles%\\Everything\\Everything.exe", "%ProgramFiles(x86)%\\Everything\\Everything.exe"]
   },
   {
     "id": "ultraviewer",
@@ -127,7 +151,9 @@
     "offlineRelativePath": "UltraViewer_setup.exe",
     "silentArgs": "/VERYSILENT /NORESTART",
     "isDefaultSelected": false,
-    "description": "Hỗ trợ điều khiển máy tính từ xa."
+    "description": "Hỗ trợ điều khiển máy tính từ xa.",
+    "detectDisplayNames": ["UltraViewer"],
+    "detectPaths": ["%ProgramFiles(x86)%\\UltraViewer\\UltraViewer_Desktop.exe"]
   },
   {
     "id": "vcredist-x64",
@@ -137,7 +163,9 @@
     "offlineRelativePath": "vc_redist.x64.exe",
     "silentArgs": "/install /quiet /norestart",
     "isDefaultSelected": true,
-    "description": "Thư viện nền tảng bắt buộc để chạy hầu hết game & phần mềm."
+    "description": "Thư viện nền tảng bắt buộc để chạy hầu hết game & phần mềm.",
+    "detectDisplayNames": ["Microsoft Visual C++ 2015-2022 Redistributable (x64)", "Microsoft Visual C++ 2015-2022 Redistributable (x64) -"],
+    "detectPaths": []
   },
   {
     "id": "vcredist-x86",
@@ -147,7 +175,9 @@
     "offlineRelativePath": "vc_redist.x86.exe",
     "silentArgs": "/install /quiet /norestart",
     "isDefaultSelected": true,
-    "description": "Thư viện nền tảng 32-bit hỗ trợ phần mềm cũ."
+    "description": "Thư viện nền tảng 32-bit hỗ trợ phần mềm cũ.",
+    "detectDisplayNames": ["Microsoft Visual C++ 2015-2022 Redistributable (x86)"],
+    "detectPaths": []
   },
   {
     "id": "dotnet-desktop-8",
@@ -157,7 +187,9 @@
     "offlineRelativePath": "windowsdesktop-runtime-8-win-x64.exe",
     "silentArgs": "/install /quiet /norestart",
     "isDefaultSelected": true,
-    "description": "Môi trường chạy ứng dụng Windows hiện đại (.NET 8)."
+    "description": "Môi trường chạy ứng dụng Windows hiện đại (.NET 8).",
+    "detectDisplayNames": ["Microsoft Windows Desktop Runtime - 8."],
+    "detectPaths": ["%ProgramFiles%\\dotnet\\shared\\Microsoft.WindowsDesktop.App\\8.0.0"]
   },
   {
     "id": "vlc",
@@ -167,7 +199,9 @@
     "offlineRelativePath": "vlc-win64.exe",
     "silentArgs": "/L=1033 /S",
     "isDefaultSelected": true,
-    "description": "Trình phát video & âm thanh hỗ trợ mọi định dạng."
+    "description": "Trình phát video & âm thanh hỗ trợ mọi định dạng.",
+    "detectDisplayNames": ["VLC media player"],
+    "detectPaths": ["%ProgramFiles%\\VideoLAN\\VLC\\vlc.exe", "%ProgramFiles(x86)%\\VideoLAN\\VLC\\vlc.exe"]
   },
   {
     "id": "zalo",
@@ -177,7 +211,9 @@
     "offlineRelativePath": "ZaloSetup.exe",
     "silentArgs": "/S",
     "isDefaultSelected": false,
-    "description": "Ứng dụng nhắn tin và làm việc phổ biến tại Việt Nam."
+    "description": "Ứng dụng nhắn tin và làm việc phổ biến tại Việt Nam.",
+    "detectDisplayNames": ["Zalo"],
+    "detectPaths": ["%LOCALAPPDATA%\\Programs\\Zalo\\Zalo.exe"]
   },
   {
     "id": "vscode",
@@ -187,6 +223,8 @@
     "offlineRelativePath": "VSCodeUserSetup-x64.exe",
     "silentArgs": "/VERYSILENT /MERGETASKS=!runcode",
     "isDefaultSelected": false,
-    "description": "Trình soạn thảo mã nguồn đa năng."
+    "description": "Trình soạn thảo mã nguồn đa năng.",
+    "detectDisplayNames": ["Microsoft Visual Studio Code"],
+    "detectPaths": ["%LOCALAPPDATA%\\Programs\\Microsoft VS Code\\Code.exe", "%ProgramFiles%\\Microsoft VS Code\\Code.exe"]
   }
 ]

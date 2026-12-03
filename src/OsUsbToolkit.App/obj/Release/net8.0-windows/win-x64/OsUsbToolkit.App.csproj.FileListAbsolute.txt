@@ -501,3 +501,4 @@ D:\job\Project\OsUsbToolkit\src\OsUsbToolkit.App\obj\Release\net8.0-windows\win-
 D:\job\Project\OsUsbToolkit\src\OsUsbToolkit.App\bin\Release\net8.0-windows\win-x64\Assets\iso_catalog.json
 D:\job\Project\OsUsbToolkit\src\OsUsbToolkit.App\obj\Release\net8.0-windows\win-x64\Views\IsoDownloadView.baml
 D:\job\Project\OsUsbToolkit\src\OsUsbToolkit.App\obj\Release\net8.0-windows\win-x64\Views\IsoDownloadView.g.cs
+D:\job\Project\OsUsbToolkit\src\OsUsbToolkit.App\obj\Release\net8.0-windows\win-x64\OsUsbToolkit.App.sourcelink.json

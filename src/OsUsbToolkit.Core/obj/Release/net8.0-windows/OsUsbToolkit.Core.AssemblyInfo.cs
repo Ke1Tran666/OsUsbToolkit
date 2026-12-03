@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("OsUsbToolkit.Core")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Release")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+0b5b735a5eda7a6f686c6420c9a7cd0033d2977d")]
 [assembly: System.Reflection.AssemblyProductAttribute("OsUsbToolkit.Core")]
 [assembly: System.Reflection.AssemblyTitleAttribute("OsUsbToolkit.Core")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

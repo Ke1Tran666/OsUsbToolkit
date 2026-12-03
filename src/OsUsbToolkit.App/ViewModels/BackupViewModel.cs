@@ -17,6 +17,36 @@ public class BackupViewModel : ObservableObject
 
     public ObservableCollection<BackupSourceItem> Sources { get; } = new();
     public ObservableCollection<string> DiscoveredManifests { get; } = new();
+    public ObservableCollection<string> AvailableDrives { get; } = new();
+
+    private string _customScanPath = string.Empty;
+    public string CustomScanPath
+    {
+        get => _customScanPath;
+        set => SetProperty(ref _customScanPath, value);
+    }
+
+    private string? _selectedQuickDrive;
+    public string? SelectedQuickDrive
+    {
+        get => _selectedQuickDrive;
+        set
+        {
+            if (SetProperty(ref _selectedQuickDrive, value) && !string.IsNullOrWhiteSpace(value))
+            {
+                // Extract drive root e.g. "D:\" from "D:\ (Data - 230 GB)"
+                var idx = value.IndexOf(' ');
+                CustomScanPath = idx > 0 ? value[..idx] : value;
+            }
+        }
+    }
+
+    private bool _replaceListOnCustomScan = true;
+    public bool ReplaceListOnCustomScan
+    {
+        get => _replaceListOnCustomScan;
+        set => SetProperty(ref _replaceListOnCustomScan, value);
+    }
 
     private string _destinationFolder = string.Empty;
     public string DestinationFolder
@@ -60,7 +90,7 @@ public class BackupViewModel : ObservableObject
         set => SetProperty(ref _progressPercent, value);
     }
 
-    private string _statusMessage = "Chọn các thư mục dữ liệu cần sao lưu và nơi lưu trữ an toàn trước khi cài HĐH.";
+    private string _statusMessage = "Chọn dữ liệu User mặc định hoặc quét toàn bộ một ổ đĩa / thư mục chỉ định (vd: D:\\) để sao lưu.";
     public string StatusMessage
     {
         get => _statusMessage;
@@ -71,7 +101,11 @@ public class BackupViewModel : ObservableObject
     public string LogOutput => _logBuilder.ToString();
 
     public ICommand RescanSourcesCommand { get; }
+    public ICommand BrowseCustomScanPathCommand { get; }
+    public ICommand ScanCustomPathCommand { get; }
     public ICommand AddCustomFolderCommand { get; }
+    public ICommand SelectAllSourcesCommand { get; }
+    public ICommand ClearSelectionSourcesCommand { get; }
     public ICommand BrowseDestinationCommand { get; }
     public ICommand StartBackupCommand { get; }
     public ICommand CancelOperationCommand { get; }
@@ -81,12 +115,18 @@ public class BackupViewModel : ObservableObject
     public BackupViewModel()
     {
         RescanSourcesCommand = new AsyncRelayCommand(DiscoverSourcesAsync);
+        BrowseCustomScanPathCommand = new RelayCommand(_ => BrowseCustomScanPath());
+        ScanCustomPathCommand = new AsyncRelayCommand(ScanCustomPathAsync, () => !string.IsNullOrWhiteSpace(CustomScanPath));
         AddCustomFolderCommand = new RelayCommand(_ => AddCustomFolder());
+        SelectAllSourcesCommand = new RelayCommand(_ => SetAllSelection(true));
+        ClearSelectionSourcesCommand = new RelayCommand(_ => SetAllSelection(false));
         BrowseDestinationCommand = new RelayCommand(_ => BrowseDestination());
         StartBackupCommand = new AsyncRelayCommand(StartBackupAsync, () => !string.IsNullOrWhiteSpace(DestinationFolder));
         CancelOperationCommand = new RelayCommand(_ => _cts?.Cancel(), _ => _cts != null);
         BrowseManifestCommand = new RelayCommand(_ => BrowseManifest());
         RestoreBackupCommand = new AsyncRelayCommand(RestoreBackupAsync, () => File.Exists(SelectedManifestPath));
+
+        RefreshAvailableDrives();
 
         var usbRoot = ToolkitPathResolver.FindToolkitUsbRoot();
         DestinationFolder = usbRoot != null
@@ -97,9 +137,103 @@ public class BackupViewModel : ObservableObject
         ScanAvailableManifests();
     }
 
+    private void RefreshAvailableDrives()
+    {
+        AvailableDrives.Clear();
+        foreach (var drive in DriveInfo.GetDrives())
+        {
+            try
+            {
+                if (!drive.IsReady) continue;
+                var label = string.IsNullOrWhiteSpace(drive.VolumeLabel) ? "Local Disk" : drive.VolumeLabel;
+                var totalGb = drive.TotalSize / (1024.0 * 1024.0 * 1024.0);
+                AvailableDrives.Add($"{drive.Name} ({label} - {totalGb:F0} GB)");
+            }
+            catch
+            {
+                // Ignore inaccessible drive
+            }
+        }
+
+        // Pre-select D:\ if present for quick convenience, otherwise first drive
+        var nonSystem = AvailableDrives.FirstOrDefault(d => !d.StartsWith("C:\\", StringComparison.OrdinalIgnoreCase));
+        SelectedQuickDrive = nonSystem ?? AvailableDrives.FirstOrDefault();
+    }
+
+    private void BrowseCustomScanPath()
+    {
+        var dlg = new OpenFolderDialog
+        {
+            Title = "Chọn ổ đĩa (vd: D:\\) hoặc thư mục chỉ định để quét toàn bộ tệp"
+        };
+        if (dlg.ShowDialog() == true)
+        {
+            CustomScanPath = dlg.FolderName;
+        }
+    }
+
+    private async Task ScanCustomPathAsync()
+    {
+        var target = CustomScanPath?.Trim();
+        if (string.IsNullOrWhiteSpace(target) || !Directory.Exists(target))
+        {
+            MessageBox.Show($"Không tìm thấy thư mục hoặc ổ đĩa: {target}", "Đường dẫn không hợp lệ", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+
+        _cts = new CancellationTokenSource();
+        CommandManager.InvalidateRequerySuggested();
+        ProgressPercent = 0;
+
+        try
+        {
+            AppendLog($"Bắt đầu quét toàn bộ thư mục & tệp trong: {target}");
+            StatusMessage = $"Đang quét {target}... (có thể bấm Hủy nếu ổ dung lượng quá lớn)";
+
+            var statusProg = new Progress<string>(msg => StatusMessage = msg);
+            var scannedItems = await _backupService.ScanCustomRootAsync(target, statusProg, _cts.Token);
+
+            if (ReplaceListOnCustomScan)
+            {
+                Sources.Clear();
+            }
+
+            foreach (var item in scannedItems)
+            {
+                if (!Sources.Any(s => s.SourcePath.Equals(item.SourcePath, StringComparison.OrdinalIgnoreCase)))
+                {
+                    Sources.Add(item);
+                }
+            }
+
+            long totalBytes = scannedItems.Sum(i => i.EstimatedBytes);
+            int totalFiles = scannedItems.Sum(i => i.EstimatedFiles);
+            StatusMessage = $"Quét xong {target}: tìm thấy {scannedItems.Count} mục ({totalFiles:N0} tệp — {BackupSourceItem.FormatBytes(totalBytes)}).";
+            AppendLog($"Quét hoàn tất {target}: {scannedItems.Count} mục, {totalFiles:N0} tệp ({BackupSourceItem.FormatBytes(totalBytes)}).");
+            ProgressPercent = 100;
+        }
+        catch (OperationCanceledException)
+        {
+            StatusMessage = $"Đã hủy quét {target}.";
+            AppendLog($"Người dùng đã hủy tiến trình quét {target}.");
+        }
+        catch (Exception ex)
+        {
+            StatusMessage = $"Lỗi quét thư mục: {ex.Message}";
+            AppendLog($"[LỖI] {ex.Message}");
+            MessageBox.Show(ex.Message, "Lỗi quét thư mục", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+        finally
+        {
+            _cts?.Dispose();
+            _cts = null;
+            CommandManager.InvalidateRequerySuggested();
+        }
+    }
+
     private async Task DiscoverSourcesAsync()
     {
-        StatusMessage = "Đang quét dung lượng các thư mục dữ liệu người dùng...";
+        StatusMessage = "Đang quét dung lượng các thư mục dữ liệu người dùng mặc định...";
         var discovered = await Task.Run(() => _backupService.DiscoverUserDataSources());
         Sources.Clear();
         foreach (var item in discovered)
@@ -108,12 +242,21 @@ public class BackupViewModel : ObservableObject
         }
 
         long totalSelected = Sources.Where(s => s.IsSelected).Sum(s => s.EstimatedBytes);
-        StatusMessage = $"Tìm thấy {Sources.Count} mục dữ liệu. Ước tính mục đang chọn: {BackupSourceItem.FormatBytes(totalSelected)}.";
+        int totalFiles = Sources.Where(s => s.IsSelected).Sum(s => s.EstimatedFiles);
+        StatusMessage = $"Dữ liệu User mặc định: {Sources.Count} mục • Đang chọn: {totalFiles:N0} tệp ({BackupSourceItem.FormatBytes(totalSelected)}).";
+    }
+
+    private void SetAllSelection(bool selected)
+    {
+        foreach (var s in Sources)
+        {
+            s.IsSelected = selected;
+        }
     }
 
     private void AddCustomFolder()
     {
-        var dlg = new OpenFolderDialog { Title = "Chọn thêm thư mục dữ liệu cần sao lưu" };
+        var dlg = new OpenFolderDialog { Title = "Chọn thêm 1 thư mục cụ thể vào danh sách sao lưu" };
         if (dlg.ShowDialog() != true) return;
 
         var path = dlg.FolderName;
@@ -192,7 +335,7 @@ public class BackupViewModel : ObservableObject
                 prog,
                 _cts.Token);
 
-            AppendLog($"SAO LƯU THÀNH CÔNG: {manifest.BackupId} — {manifest.TotalFiles} tệp ({BackupSourceItem.FormatBytes(manifest.TotalBytes)}), bỏ qua: {manifest.SkippedFiles}.");
+            AppendLog($"SAO LƯU THÀNH CÔNG: {manifest.BackupId} — {manifest.TotalFiles:N0} tệp ({BackupSourceItem.FormatBytes(manifest.TotalBytes)}), bỏ qua: {manifest.SkippedFiles}.");
             foreach (var w in manifest.Warnings.Take(10))
             {
                 AppendLog($"  [Cảnh báo] {w}");
@@ -200,7 +343,7 @@ public class BackupViewModel : ObservableObject
 
             ScanAvailableManifests();
             MessageBox.Show(
-                $"Đã sao lưu thành công {manifest.TotalFiles} tệp ({BackupSourceItem.FormatBytes(manifest.TotalBytes)})!\nMã gói: {manifest.BackupId}",
+                $"Đã sao lưu thành công {manifest.TotalFiles:N0} tệp ({BackupSourceItem.FormatBytes(manifest.TotalBytes)})!\nMã gói: {manifest.BackupId}",
                 "Sao lưu hoàn tất",
                 MessageBoxButton.OK,
                 MessageBoxImage.Information);
@@ -268,8 +411,8 @@ public class BackupViewModel : ObservableObject
                 _cts.Token);
 
             foreach (var l in logs.Take(15)) AppendLog($"  {l}");
-            AppendLog($"KHÔI PHỤC HOÀN TẤT: Thành công {restored} tệp, lỗi {failed} tệp.");
-            StatusMessage = $"Khôi phục hoàn tất ({restored} tệp thành công, {failed} lỗi).";
+            AppendLog($"KHÔI PHỤC HOÀN TẤT: Thành công {restored:N0} tệp, lỗi {failed} tệp.");
+            StatusMessage = $"Khôi phục hoàn tất ({restored:N0} tệp thành công, {failed} lỗi).";
             ProgressPercent = 100;
         }
         catch (Exception ex)

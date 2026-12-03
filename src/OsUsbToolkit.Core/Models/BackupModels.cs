@@ -1,16 +1,35 @@
+using System.ComponentModel;
+
 namespace OsUsbToolkit.Core.Models;
 
-public class BackupSourceItem
+public class BackupSourceItem : INotifyPropertyChanged
 {
+    public event PropertyChangedEventHandler? PropertyChanged;
+
     public string Name { get; set; } = string.Empty;
     public string SourcePath { get; set; } = string.Empty;
     public string Category { get; set; } = "UserData";
-    public bool IsSelected { get; set; } = true;
+
+    private bool _isSelected = true;
+    public bool IsSelected
+    {
+        get => _isSelected;
+        set
+        {
+            if (_isSelected != value)
+            {
+                _isSelected = value;
+                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(IsSelected)));
+            }
+        }
+    }
+
     public long EstimatedBytes { get; set; }
     public int EstimatedFiles { get; set; }
     public bool Exists => Directory.Exists(SourcePath) || File.Exists(SourcePath);
 
     public string SizeFormatted => FormatBytes(EstimatedBytes);
+    public string FilesFormatted => $"{EstimatedFiles:N0} tệp";
 
     public static string FormatBytes(long bytes)
     {

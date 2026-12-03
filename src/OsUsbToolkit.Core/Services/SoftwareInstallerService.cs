@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Text.Json;
+using Microsoft.Win32;
 using OsUsbToolkit.Core.Models;
 
 namespace OsUsbToolkit.Core.Services;
@@ -13,6 +14,158 @@ public class SoftwareInstallerService
 
         var json = File.ReadAllText(path);
         return JsonSerializer.Deserialize<List<SoftwareItem>>(json) ?? new List<SoftwareItem>();
+    }
+
+    public Task<Dictionary<string, InstalledAppDetection>> DetectInstalledSoftwareAsync(
+        IEnumerable<SoftwareItem> items,
+        CancellationToken ct = default)
+    {
+        return Task.Run(() => DetectInstalledSoftware(items, ct), ct);
+    }
+
+    public Dictionary<string, InstalledAppDetection> DetectInstalledSoftware(
+        IEnumerable<SoftwareItem> items,
+        CancellationToken ct = default)
+    {
+        var registryEntries = ReadInstalledRegistryEntries();
+        return MatchInstalledSoftware(items, registryEntries, checkFileSystem: true, ct);
+    }
+
+    public static Dictionary<string, InstalledAppDetection> MatchInstalledSoftware(
+        IEnumerable<SoftwareItem> items,
+        IReadOnlyList<(string DisplayName, string? Version)> registryEntries,
+        bool checkFileSystem = true,
+        CancellationToken ct = default)
+    {
+        var results = new Dictionary<string, InstalledAppDetection>(StringComparer.OrdinalIgnoreCase);
+
+        foreach (var item in items)
+        {
+            ct.ThrowIfCancellationRequested();
+
+            var keywords = item.DetectDisplayNames.Count > 0
+                ? item.DetectDisplayNames
+                : new List<string> { item.Name };
+
+            InstalledAppDetection? found = null;
+
+            // 1. Match against Windows Uninstall Registry entries
+            foreach (var kw in keywords.Where(k => !string.IsNullOrWhiteSpace(k)))
+            {
+                var regMatch = registryEntries.FirstOrDefault(e =>
+                    e.DisplayName.Contains(kw, StringComparison.OrdinalIgnoreCase));
+                if (!string.IsNullOrEmpty(regMatch.DisplayName))
+                {
+                    found = new InstalledAppDetection
+                    {
+                        IsInstalled = true,
+                        DetectedVersion = regMatch.Version,
+                        MatchedBy = $"Registry ({regMatch.DisplayName})"
+                    };
+                    break;
+                }
+            }
+
+            // 2. Fallback: Check known install file/folder paths (handles portable/user-scoped apps)
+            if (found == null && checkFileSystem && item.DetectPaths.Count > 0)
+            {
+                foreach (var rawPath in item.DetectPaths)
+                {
+                    if (string.IsNullOrWhiteSpace(rawPath)) continue;
+                    var expanded = Environment.ExpandEnvironmentVariables(rawPath);
+                    if (File.Exists(expanded) || Directory.Exists(expanded))
+                    {
+                        string? ver = null;
+                        try
+                        {
+                            if (File.Exists(expanded))
+                            {
+                                ver = FileVersionInfo.GetVersionInfo(expanded).ProductVersion;
+                            }
+                        }
+                        catch
+                        {
+                            // Ignore version read error
+                        }
+
+                        found = new InstalledAppDetection
+                        {
+                            IsInstalled = true,
+                            DetectedVersion = ver,
+                            MatchedBy = $"File ({expanded})"
+                        };
+                        break;
+                    }
+                }
+            }
+
+            results[item.Id] = found ?? new InstalledAppDetection { IsInstalled = false };
+        }
+
+        return results;
+    }
+
+    private static List<(string DisplayName, string? Version)> ReadInstalledRegistryEntries()
+    {
+        var entries = new List<(string DisplayName, string? Version)>();
+        var hivesAndPaths = new (RegistryHive Hive, RegistryView View, string SubKey)[]
+        {
+            (RegistryHive.LocalMachine, RegistryView.Registry64, @"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall"),
+            (RegistryHive.LocalMachine, RegistryView.Registry32, @"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall"),
+            (RegistryHive.CurrentUser, RegistryView.Default, @"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall")
+        };
+
+        foreach (var (hive, view, subKeyPath) in hivesAndPaths)
+        {
+            try
+            {
+                using var baseKey = RegistryKey.OpenBaseKey(hive, view);
+                using var uninstallKey = baseKey.OpenSubKey(subKeyPath);
+                if (uninstallKey == null) continue;
+
+                foreach (var name in uninstallKey.GetSubKeyNames())
+                {
+                    try
+                    {
+                        using var appKey = uninstallKey.OpenSubKey(name);
+                        var displayName = appKey?.GetValue("DisplayName")?.ToString()?.Trim();
+                        if (string.IsNullOrWhiteSpace(displayName)) continue;
+                        var version = appKey?.GetValue("DisplayVersion")?.ToString()?.Trim();
+                        entries.Add((displayName, version));
+                    }
+                    catch
+                    {
+                        // Skip unreadable subkey
+                    }
+                }
+            }
+            catch
+            {
+                // Ignore inaccessible hive
+            }
+        }
+
+        // Also check shared .NET Desktop Runtime folders if present
+        try
+        {
+            var dotnetDesktopDir = Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles),
+                @"dotnet\shared\Microsoft.WindowsDesktop.App");
+            if (Directory.Exists(dotnetDesktopDir))
+            {
+                foreach (var verDir in Directory.GetDirectories(dotnetDesktopDir))
+                {
+                    var verName = Path.GetFileName(verDir);
+                    entries.Add(($"Microsoft Windows Desktop Runtime - {verName}", verName));
+                }
+            }
+        }
+        catch
+        {
+            // Ignore
+        }
+
+        return entries;
     }
 
     public static string BuildWingetInstallArguments(SoftwareItem item)

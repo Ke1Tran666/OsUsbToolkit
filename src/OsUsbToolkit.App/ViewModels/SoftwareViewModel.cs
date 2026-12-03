@@ -21,7 +21,21 @@ public class SelectableSoftwareRow : ObservableObject
         set => SetProperty(ref _isSelected, value);
     }
 
-    private string _installStatus = "Chờ cài đặt";
+    private bool _isInstalled;
+    public bool IsInstalled
+    {
+        get => _isInstalled;
+        set => SetProperty(ref _isInstalled, value);
+    }
+
+    private string _statusKind = "Pending"; // Installed, Pending, Installing, Success, Failed
+    public string StatusKind
+    {
+        get => _statusKind;
+        set => SetProperty(ref _statusKind, value);
+    }
+
+    private string _installStatus = "Đang kiểm tra...";
     public string InstallStatus
     {
         get => _installStatus;
@@ -36,6 +50,32 @@ public class SelectableSoftwareRow : ObservableObject
         Item = item;
         _isSelected = item.IsDefaultSelected;
         HasOfflinePackage = SoftwareInstallerService.ResolveOfflineInstallerPath(item, offlineAppsDir) != null;
+    }
+
+    public void ApplyDetection(InstalledAppDetection detection)
+    {
+        IsInstalled = detection.IsInstalled;
+        if (detection.IsInstalled)
+        {
+            StatusKind = "Installed";
+            var shortVer = string.IsNullOrWhiteSpace(detection.DetectedVersion)
+                ? ""
+                : $" ({TruncateVersion(detection.DetectedVersion)})";
+            InstallStatus = $"Đã cài đặt{shortVer}";
+            IsSelected = false; // Auto-uncheck already installed software
+        }
+        else
+        {
+            StatusKind = "Pending";
+            InstallStatus = "Chưa cài đặt";
+            IsSelected = Item.IsDefaultSelected;
+        }
+    }
+
+    private static string TruncateVersion(string ver)
+    {
+        ver = ver.Trim();
+        return ver.Length > 16 ? ver[..16] : ver;
     }
 }
 
@@ -66,7 +106,7 @@ public class SoftwareViewModel : ObservableObject
         set => SetProperty(ref _offlineAppsDir, value);
     }
 
-    private string _statusMessage = "Tick chọn các phần mềm cơ bản cần thiết rồi bấm 'Cài đặt hàng loạt'.";
+    private string _statusMessage = "Đang quét các phần mềm đã cài đặt trên máy...";
     public string StatusMessage
     {
         get => _statusMessage;
@@ -83,7 +123,9 @@ public class SoftwareViewModel : ObservableObject
     private readonly StringBuilder _logBuilder = new();
     public string LogOutput => _logBuilder.ToString();
 
+    public ICommand ScanInstalledCommand { get; }
     public ICommand SelectDefaultCommand { get; }
+    public ICommand SelectMissingCommand { get; }
     public ICommand SelectAllCommand { get; }
     public ICommand SelectNoneCommand { get; }
     public ICommand InstallSelectedCommand { get; }
@@ -91,13 +133,16 @@ public class SoftwareViewModel : ObservableObject
 
     public SoftwareViewModel()
     {
+        ScanInstalledCommand = new AsyncRelayCommand(ScanInstalledSoftwareAsync);
         SelectDefaultCommand = new RelayCommand(_ => ApplyPreset("default"));
+        SelectMissingCommand = new RelayCommand(_ => ApplyPreset("missing"));
         SelectAllCommand = new RelayCommand(_ => ApplyPreset("all"));
         SelectNoneCommand = new RelayCommand(_ => ApplyPreset("none"));
         InstallSelectedCommand = new AsyncRelayCommand(InstallSelectedAsync);
         OpenOfflineAppsFolderCommand = new RelayCommand(_ => OpenOfflineAppsFolder());
 
         LoadCatalog();
+        _ = ScanInstalledSoftwareAsync();
     }
 
     private void LoadCatalog()
@@ -111,6 +156,34 @@ public class SoftwareViewModel : ObservableObject
         AppendLog($"Đã nạp danh mục {SoftwareRows.Count} phần mềm cơ bản.");
     }
 
+    public async Task ScanInstalledSoftwareAsync()
+    {
+        StatusMessage = "Đang quét Registry & thư mục cài đặt để kiểm tra phần mềm đã có trên máy...";
+        try
+        {
+            var detections = await _installer.DetectInstalledSoftwareAsync(SoftwareRows.Select(r => r.Item));
+            int installedCount = 0;
+
+            foreach (var row in SoftwareRows)
+            {
+                if (detections.TryGetValue(row.Item.Id, out var det))
+                {
+                    row.ApplyDetection(det);
+                    if (det.IsInstalled) installedCount++;
+                }
+            }
+
+            int missingCount = SoftwareRows.Count - installedCount;
+            StatusMessage = $"Quét hoàn tất: Đã cài đặt {installedCount}/{SoftwareRows.Count} phần mềm • Chưa cài: {missingCount} (đã tự bỏ chọn phần mềm đã cài).";
+            AppendLog($"Quét phần mềm trên máy: {installedCount} đã cài đặt, {missingCount} chưa cài.");
+        }
+        catch (Exception ex)
+        {
+            StatusMessage = $"Lỗi quét phần mềm đã cài: {ex.Message}";
+            AppendLog($"[LỖI] {ex.Message}");
+        }
+    }
+
     private void ApplyPreset(string preset)
     {
         foreach (var row in SoftwareRows)
@@ -119,7 +192,8 @@ public class SoftwareViewModel : ObservableObject
             {
                 "all" => true,
                 "none" => false,
-                _ => row.Item.IsDefaultSelected
+                "missing" => !row.IsInstalled,
+                _ => row.Item.IsDefaultSelected && !row.IsInstalled
             };
         }
     }
@@ -134,7 +208,11 @@ public class SoftwareViewModel : ObservableObject
         }
 
         IsInstalling = true;
-        foreach (var r in selectedRows) r.InstallStatus = "Đang chờ...";
+        foreach (var r in selectedRows)
+        {
+            r.StatusKind = "Installing";
+            r.InstallStatus = "Đang cài đặt...";
+        }
 
         try
         {
@@ -152,9 +230,18 @@ public class SoftwareViewModel : ObservableObject
                 var row = selectedRows.FirstOrDefault(r => r.Item.Id == res.Item.Id);
                 if (row != null)
                 {
-                    row.InstallStatus = res.Success
-                        ? $"Thành công ({res.MethodUsed})"
-                        : $"Thất bại: {res.Message}";
+                    if (res.Success)
+                    {
+                        row.IsInstalled = true;
+                        row.IsSelected = false;
+                        row.StatusKind = "Success";
+                        row.InstallStatus = $"Đã cài ({res.MethodUsed})";
+                    }
+                    else
+                    {
+                        row.StatusKind = "Failed";
+                        row.InstallStatus = $"Thất bại: {res.Message}";
+                    }
                 }
             }
 
