@@ -1,0 +1,124 @@
+<UserControl x:Class="OsUsbToolkit.App.Views.IsoDownloadView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <!-- Header -->
+        <StackPanel Grid.Row="0" Margin="0,0,0,14">
+            <TextBlock Text="Tải ISO Hệ Điều Hành Chính Hãng Trực Tiếp Vào USB" FontSize="22" FontWeight="Bold" Foreground="White"/>
+            <TextBlock Text="Tải bản phát hành chính thức từ Microsoft (gồm Windows 11, Windows 11 LTSC 2024, Windows 10), Ubuntu, Linux Mint, Fedora, Debian &amp; Hiren's PE — hỗ trợ tải tiếp (Resume) và kiểm chứng SHA-256."
+                       FontSize="13" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,5,0,0" TextWrapping="Wrap"/>
+        </StackPanel>
+
+        <!-- Destination & Filter Bar -->
+        <Border Grid.Row="1" Style="{StaticResource CardBorderStyle}">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="18"/>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="140"/>
+                </Grid.ColumnDefinitions>
+
+                <TextBlock Text="Lưu vào USB / Thư mục:" VerticalAlignment="Center" FontWeight="SemiBold" Margin="0,0,10,0"/>
+                <TextBox Grid.Column="1" Text="{Binding TargetUsbRoot, UpdateSourceTrigger=PropertyChanged}"
+                         Tag="Chọn ổ đĩa USB đích (vd: E:\)..." Margin="0,0,8,0"/>
+                <Button Grid.Column="2" Content="Chọn đích..." Command="{Binding BrowseTargetRootCommand}" Style="{StaticResource SecondaryButtonStyle}"/>
+
+                <TextBlock Grid.Column="4" Text="Lọc HĐH:" VerticalAlignment="Center" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,8,0"/>
+                <ComboBox Grid.Column="5" ItemsSource="{Binding CategoryFilters}" SelectedItem="{Binding SelectedCategoryFilter}" Height="34"/>
+            </Grid>
+        </Border>
+
+        <!-- Official Catalog DataGrid -->
+        <Border Grid.Row="2" Style="{StaticResource CardBorderStyle}" Margin="0,0,0,12">
+            <DockPanel>
+                <DockPanel DockPanel.Dock="Bottom" Margin="0,12,0,0">
+                    <StackPanel DockPanel.Dock="Left" Orientation="Horizontal">
+                        <Button Content="Tải mục đã chọn vào USB" Command="{Binding DownloadSelectedCatalogCommand}" Style="{StaticResource SuccessButtonStyle}" Margin="0,0,10,0"/>
+                        <Button Content="Mở trang chủ phát hành" Command="{Binding OpenOfficialPageCommand}" Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,10,0"/>
+                        <Button Content="Hủy / Tạm dừng" Command="{Binding CancelDownloadCommand}" Style="{StaticResource DangerButtonStyle}"/>
+                    </StackPanel>
+                    <CheckBox DockPanel.Dock="Right" Content="Tự động kiểm chứng SHA-256 chính hãng" IsChecked="{Binding VerifyOfficialSha256}" VerticalAlignment="Center"/>
+                </DockPanel>
+
+                <DataGrid ItemsSource="{Binding FilteredCatalog}" SelectedItem="{Binding SelectedCatalogItem}" IsReadOnly="True">
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="Hệ điều hành chính hãng" Binding="{Binding Name}" Width="1.45*" ElementStyle="{StaticResource DataGridCellTextStyle}"/>
+                        <DataGridTemplateColumn Header="Nhóm" Width="88">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <Border CornerRadius="5" Padding="8,3" HorizontalAlignment="Left" VerticalAlignment="Center">
+                                        <Border.Style>
+                                            <Style TargetType="Border">
+                                                <Setter Property="Background" Value="#1E3A8A"/>
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding Category}" Value="Linux">
+                                                        <Setter Property="Background" Value="#065F46"/>
+                                                    </DataTrigger>
+                                                    <DataTrigger Binding="{Binding Category}" Value="Rescue">
+                                                        <Setter Property="Background" Value="#78350F"/>
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </Border.Style>
+                                        <TextBlock Text="{Binding Category}" FontSize="11.5" FontWeight="SemiBold" Foreground="White"/>
+                                    </Border>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                        <DataGridTextColumn Header="Phiên bản" Binding="{Binding Version}" Width="130" ElementStyle="{StaticResource DataGridCellTextStyle}"/>
+                        <DataGridTextColumn Header="Dung lượng" Binding="{Binding SizeLabel}" Width="86" ElementStyle="{StaticResource DataGridCellTextStyle}"/>
+                        <DataGridTextColumn Header="Cơ chế tải" Binding="{Binding MethodBadge}" Width="180" ElementStyle="{StaticResource DataGridCellTextStyle}"/>
+                        <DataGridTextColumn Header="Mô tả" Binding="{Binding Description}" Width="1.5*" ElementStyle="{StaticResource DataGridCellTextStyle}"/>
+                    </DataGrid.Columns>
+                </DataGrid>
+            </DockPanel>
+        </Border>
+
+        <!-- Direct URL Downloader -->
+        <Border Grid.Row="3" Style="{StaticResource CardBorderStyle}">
+            <StackPanel>
+                <TextBlock Text="Tải từ Link ISO trực tiếp (Dán link tải 64-bit từ Microsoft Windows 11 / Win 11 LTSC / Windows 10 hoặc mirror chính thức)" FontSize="13.5" FontWeight="SemiBold" Margin="0,0,0,9"/>
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="2*"/>
+                        <ColumnDefinition Width="8"/>
+                        <ColumnDefinition Width="190"/>
+                        <ColumnDefinition Width="8"/>
+                        <ColumnDefinition Width="110"/>
+                        <ColumnDefinition Width="8"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+
+                    <TextBox Grid.Column="0" Text="{Binding CustomDownloadUrl, UpdateSourceTrigger=PropertyChanged}"
+                             Tag="Dán đường dẫn https://...iso vào đây"/>
+                    <TextBox Grid.Column="2" Text="{Binding CustomFileName, UpdateSourceTrigger=PropertyChanged}"
+                             Tag="Tên file (vd: Win11_LTSC.iso)"/>
+                    <ComboBox Grid.Column="4" ItemsSource="{Binding CustomCategories}" SelectedItem="{Binding CustomCategory}" Height="34"/>
+                    <Button Grid.Column="6" Content="Tải thẳng vào USB" Command="{Binding DownloadCustomUrlCommand}" Style="{StaticResource PrimaryButtonStyle}"/>
+                </Grid>
+            </StackPanel>
+        </Border>
+
+        <!-- Progress & Log -->
+        <Border Grid.Row="4" Style="{StaticResource CardBorderStyle}" Margin="0">
+            <StackPanel>
+                <TextBlock Text="{Binding StatusMessage}" FontSize="12.5" Foreground="#93C5FD" Margin="0,0,0,7" TextWrapping="Wrap"/>
+                <ProgressBar Value="{Binding ProgressPercent}" Maximum="100" Margin="0,0,0,9"/>
+                <TextBox Text="{Binding LogOutput, Mode=OneWay}" IsReadOnly="True" Height="74"
+                         VerticalContentAlignment="Top" Padding="10,8"
+                         FontFamily="Consolas" FontSize="11.5" VerticalScrollBarVisibility="Auto"/>
+            </StackPanel>
+        </Border>
+    </Grid>
+</UserControl>

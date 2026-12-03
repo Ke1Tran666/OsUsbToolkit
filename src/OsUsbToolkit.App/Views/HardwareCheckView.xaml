@@ -1,0 +1,162 @@
+<UserControl x:Class="OsUsbToolkit.App.Views.HardwareCheckView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+
+        <!-- Header -->
+        <DockPanel Grid.Row="0" Margin="0,0,0,14">
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                <Button Content="Quét lại phần cứng" Command="{Binding RescanCommand}" Style="{StaticResource PrimaryButtonStyle}" Margin="0,0,8,0"/>
+                <Button Content="Khởi động vào UEFI/BIOS" Command="{Binding RebootToUefiCommand}" Style="{StaticResource SecondaryButtonStyle}"/>
+            </StackPanel>
+            <StackPanel>
+                <TextBlock Text="Kiểm Tra Cấu Hình &amp; Gợi Ý Hệ Điều Hành Phù Hợp" FontSize="22" FontWeight="Bold" Foreground="White"/>
+                <TextBlock Text="Đánh giá tự động CPU, RAM, SSD/HDD, chuẩn ổ GPT/MBR, UEFI/Legacy, TPM 2.0 và Secure Boot cho Windows 11, Win 11 LTSC, Windows 10 &amp; Linux."
+                           FontSize="13" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,5,0,0"/>
+            </StackPanel>
+        </DockPanel>
+
+        <!-- Hardware Summary Cards -->
+        <UniformGrid Grid.Row="1" Columns="4" Margin="0,0,0,12">
+            <Border Style="{StaticResource CardBorderStyle}" Margin="0,0,10,0">
+                <StackPanel>
+                    <TextBlock Text="BỘ VI XỬ LÝ (CPU)" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource TextSecondaryBrush}"/>
+                    <TextBlock Text="{Binding Report.CpuName}" FontSize="13.5" FontWeight="Bold" TextWrapping="Wrap" Margin="0,6,0,3"/>
+                    <TextBlock Foreground="#38BDF8" FontSize="12">
+                        <Run Text="{Binding Report.CpuCores}"/>
+                        <Run Text=" nhân / "/>
+                        <Run Text="{Binding Report.CpuLogicalProcessors}"/>
+                        <Run Text=" luồng"/>
+                    </TextBlock>
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource CardBorderStyle}" Margin="0,0,10,0">
+                <StackPanel>
+                    <TextBlock Text="BỘ NHỚ RAM" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource TextSecondaryBrush}"/>
+                    <TextBlock FontSize="19" FontWeight="Bold" Margin="0,6,0,3">
+                        <Run Text="{Binding Report.TotalRamGb, StringFormat={}{0:F1}}"/>
+                        <Run Text=" GB"/>
+                    </TextBlock>
+                    <TextBlock Foreground="#34D399" FontSize="12">
+                        <Run Text="Khả dụng: "/>
+                        <Run Text="{Binding Report.AvailableRamGb, StringFormat={}{0:F1}}"/>
+                        <Run Text=" GB"/>
+                    </TextBlock>
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource CardBorderStyle}" Margin="0,0,10,0">
+                <StackPanel>
+                    <TextBlock Text="BOOT &amp; BẢO MẬT" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource TextSecondaryBrush}"/>
+                    <TextBlock Text="{Binding FirmwareSummary}" FontSize="13" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,6,0,3"/>
+                    <TextBlock Text="{Binding Report.CurrentOs}" FontSize="11.5" Foreground="{StaticResource TextSecondaryBrush}" TextTrimming="CharacterEllipsis"/>
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource CardBorderStyle}" Margin="0">
+                <StackPanel>
+                    <TextBlock Text="ĐỒ HỌA &amp; Ổ CỨNG" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource TextSecondaryBrush}"/>
+                    <TextBlock Text="{Binding Report.GpuSummary}" FontSize="12.5" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" Margin="0,6,0,4"/>
+                    <TextBlock Text="{Binding StorageSummary}" FontSize="11.5" Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap"/>
+                </StackPanel>
+            </Border>
+        </UniformGrid>
+
+        <!-- Recommendation Highlight Banner -->
+        <Border Grid.Row="2" Background="#064E3B" BorderBrush="#10B981" BorderThickness="1" CornerRadius="10" Padding="15,12" Margin="0,0,0,12">
+            <TextBlock Text="{Binding TopRecommendation}" FontSize="13.5" FontWeight="SemiBold" Foreground="#ECFDF5" TextWrapping="Wrap"/>
+        </Border>
+
+        <!-- Compatibility Matrix & Detail Breakdown -->
+        <Grid Grid.Row="3">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="1.4*"/>
+                <ColumnDefinition Width="12"/>
+                <ColumnDefinition Width="1*"/>
+            </Grid.ColumnDefinitions>
+
+            <Border Grid.Column="0" Style="{StaticResource CardBorderStyle}" Margin="0">
+                <DockPanel>
+                    <TextBlock DockPanel.Dock="Top" Text="Bảng đánh giá tương thích theo hệ điều hành" FontSize="14.5" FontWeight="SemiBold" Margin="0,0,0,10"/>
+                    <DataGrid ItemsSource="{Binding Results}" SelectedItem="{Binding SelectedResult}" IsReadOnly="True">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="Hệ điều hành" Binding="{Binding Profile.Name}" Width="*" ElementStyle="{StaticResource DataGridCellTextStyle}"/>
+                            <DataGridTextColumn Header="Nhóm" Binding="{Binding Profile.Family}" Width="78" ElementStyle="{StaticResource DataGridCellTextStyle}"/>
+                            <DataGridTextColumn Header="Điểm" Binding="{Binding Score}" Width="60" ElementStyle="{StaticResource DataGridCellTextStyle}"/>
+                            <DataGridTemplateColumn Header="Đánh giá" Width="175">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <Border CornerRadius="5" Padding="9,3" HorizontalAlignment="Left" VerticalAlignment="Center">
+                                            <Border.Style>
+                                                <Style TargetType="Border">
+                                                    <Setter Property="Background" Value="#065F46"/>
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding Verdict}" Value="CompatibleWithNotes">
+                                                            <Setter Property="Background" Value="#78350F"/>
+                                                        </DataTrigger>
+                                                        <DataTrigger Binding="{Binding Verdict}" Value="CompatibleWithBypass">
+                                                            <Setter Property="Background" Value="#1E40AF"/>
+                                                        </DataTrigger>
+                                                        <DataTrigger Binding="{Binding Verdict}" Value="NotRecommended">
+                                                            <Setter Property="Background" Value="#991B1B"/>
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </Border.Style>
+                                            <TextBlock Text="{Binding VerdictLabel}" FontSize="11.5" FontWeight="SemiBold" Foreground="White"/>
+                                        </Border>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </DockPanel>
+            </Border>
+
+            <Border Grid.Column="2" Style="{StaticResource CardBorderStyle}" Margin="0">
+                <DockPanel>
+                    <TextBlock DockPanel.Dock="Top" Text="Chi tiết từng tiêu chí kiểm tra" FontSize="14.5" FontWeight="SemiBold" Margin="0,0,0,10"/>
+                    <TextBlock DockPanel.Dock="Bottom" Text="{Binding SelectedResult.RecommendationsText}" Foreground="#FDE68A" FontSize="12" TextWrapping="Wrap" Margin="0,10,0,0"/>
+                    <DataGrid ItemsSource="{Binding SelectedProfileChecks}" IsReadOnly="True">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="Tiêu chí" Binding="{Binding Criterion}" Width="125" ElementStyle="{StaticResource DataGridCellTextStyle}"/>
+                            <DataGridTextColumn Header="Thực tế" Binding="{Binding Actual}" Width="*" ElementStyle="{StaticResource DataGridCellTextStyle}"/>
+                            <DataGridTemplateColumn Header="Trạng thái" Width="96">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <Border CornerRadius="5" Padding="8,2" HorizontalAlignment="Left" VerticalAlignment="Center">
+                                            <Border.Style>
+                                                <Style TargetType="Border">
+                                                    <Setter Property="Background" Value="#065F46"/>
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding Status}" Value="Warning">
+                                                            <Setter Property="Background" Value="#78350F"/>
+                                                        </DataTrigger>
+                                                        <DataTrigger Binding="{Binding Status}" Value="Bypassable">
+                                                            <Setter Property="Background" Value="#1E40AF"/>
+                                                        </DataTrigger>
+                                                        <DataTrigger Binding="{Binding Status}" Value="Fail">
+                                                            <Setter Property="Background" Value="#991B1B"/>
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </Border.Style>
+                                            <TextBlock Text="{Binding Status}" FontSize="11.5" FontWeight="SemiBold" Foreground="White"/>
+                                        </Border>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </DockPanel>
+            </Border>
+        </Grid>
+    </Grid>
+</UserControl>

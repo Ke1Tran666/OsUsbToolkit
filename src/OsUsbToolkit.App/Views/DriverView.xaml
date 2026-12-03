@@ -1,0 +1,68 @@
+<UserControl x:Class="OsUsbToolkit.App.Views.DriverView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <!-- Header -->
+        <StackPanel Grid.Row="0" Margin="0,0,0,14">
+            <TextBlock Text="Tự Động Tải &amp; Cài Đặt Driver (Hybrid Offline + Online)" FontSize="22" FontWeight="Bold" Foreground="White"/>
+            <TextBlock Text="Tự động cài driver mạng dự phòng từ USB nếu máy mất mạng, sau đó tải đầy đủ driver chính hãng qua Windows Update API và hỗ trợ SDIO."
+                       FontSize="13" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,5,0,0"/>
+        </StackPanel>
+
+        <!-- Action Bar Card -->
+        <Border Grid.Row="1" Style="{StaticResource CardBorderStyle}">
+            <StackPanel>
+                <Grid Margin="0,0,0,12">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <StackPanel>
+                        <TextBlock Text="{Binding InternetStatus}" FontSize="13.5" FontWeight="SemiBold" Foreground="#38BDF8"/>
+                        <TextBlock Text="{Binding StatusSummary}" FontSize="12.5" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,4,0,0" TextWrapping="Wrap"/>
+                    </StackPanel>
+                    <Button Grid.Column="1" Content="Quét lại thiết bị" Command="{Binding ScanDevicesCommand}" Style="{StaticResource SecondaryButtonStyle}" VerticalAlignment="Center"/>
+                </Grid>
+
+                <WrapPanel>
+                    <Button Content="Tự động cài Driver đầy đủ (Hybrid)" Command="{Binding RunHybridAutoInstallCommand}" Style="{StaticResource SuccessButtonStyle}" Margin="0,0,10,6"/>
+                    <Button Content="Chỉ cài Driver Offline trên USB (pnputil)" Command="{Binding InstallOfflineOnlyCommand}" Style="{StaticResource PrimaryButtonStyle}" Margin="0,0,10,6"/>
+                    <Button Content="Chỉ tải Driver qua Windows Update" Command="{Binding InstallOnlineOnlyCommand}" Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,10,6"/>
+                    <Button Content="Mở thư mục drivers_offline" Command="{Binding OpenOfflineDriversFolderCommand}" Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,10,6"/>
+                </WrapPanel>
+            </StackPanel>
+        </Border>
+
+        <!-- Missing / Problem Devices Table -->
+        <Border Grid.Row="2" Style="{StaticResource CardBorderStyle}" Margin="0,0,0,12">
+            <DockPanel>
+                <TextBlock DockPanel.Dock="Top" Text="Thiết bị thiếu driver hoặc đang báo lỗi phần cứng (PnP Devices)" FontSize="14.5" FontWeight="SemiBold" Margin="0,0,0,10"/>
+                <DataGrid ItemsSource="{Binding ProblemDevices}" IsReadOnly="True">
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="Tên thiết bị" Binding="{Binding Name}" Width="1.2*" ElementStyle="{StaticResource DataGridCellTextStyle}"/>
+                        <DataGridTextColumn Header="Nhóm" Binding="{Binding DeviceClass}" Width="115" ElementStyle="{StaticResource DataGridCellTextStyle}"/>
+                        <DataGridTextColumn Header="Tình trạng" Binding="{Binding ProblemDescription}" Width="190" ElementStyle="{StaticResource DataGridCellTextStyle}"/>
+                        <DataGridTextColumn Header="Hardware / PnP ID" Binding="{Binding PnpDeviceId}" Width="1.4*" ElementStyle="{StaticResource DataGridCellTextStyle}"/>
+                    </DataGrid.Columns>
+                </DataGrid>
+            </DockPanel>
+        </Border>
+
+        <!-- Live Execution Log -->
+        <Border Grid.Row="3" Style="{StaticResource CardBorderStyle}" Margin="0">
+            <DockPanel>
+                <TextBlock DockPanel.Dock="Top" Text="Nhật ký tiến trình cài đặt Driver" FontSize="13" FontWeight="SemiBold" Margin="0,0,0,7"/>
+                <TextBox Text="{Binding LogOutput, Mode=OneWay}" IsReadOnly="True" Height="112"
+                         VerticalContentAlignment="Top" Padding="10,8"
+                         FontFamily="Consolas" FontSize="11.5" VerticalScrollBarVisibility="Auto"/>
+            </DockPanel>
+        </Border>
+    </Grid>
+</UserControl>

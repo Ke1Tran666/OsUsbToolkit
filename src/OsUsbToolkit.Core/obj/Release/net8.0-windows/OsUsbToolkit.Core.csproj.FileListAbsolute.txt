@@ -1,0 +1,16 @@
+D:\job\Project\OsUsbToolkit\src\OsUsbToolkit.Core\bin\Release\net8.0-windows\Assets\apps_catalog.json
+D:\job\Project\OsUsbToolkit\src\OsUsbToolkit.Core\bin\Release\net8.0-windows\Assets\linux_post_install.sh
+D:\job\Project\OsUsbToolkit\src\OsUsbToolkit.Core\bin\Release\net8.0-windows\Assets\os_profiles.json
+D:\job\Project\OsUsbToolkit\src\OsUsbToolkit.Core\bin\Release\net8.0-windows\OsUsbToolkit.Core.deps.json
+D:\job\Project\OsUsbToolkit\src\OsUsbToolkit.Core\bin\Release\net8.0-windows\OsUsbToolkit.Core.dll
+D:\job\Project\OsUsbToolkit\src\OsUsbToolkit.Core\bin\Release\net8.0-windows\OsUsbToolkit.Core.pdb
+D:\job\Project\OsUsbToolkit\src\OsUsbToolkit.Core\obj\Release\net8.0-windows\OsUsbToolkit.Core.csproj.AssemblyReference.cache
+D:\job\Project\OsUsbToolkit\src\OsUsbToolkit.Core\obj\Release\net8.0-windows\OsUsbToolkit.Core.GeneratedMSBuildEditorConfig.editorconfig
+D:\job\Project\OsUsbToolkit\src\OsUsbToolkit.Core\obj\Release\net8.0-windows\OsUsbToolkit.Core.AssemblyInfoInputs.cache
+D:\job\Project\OsUsbToolkit\src\OsUsbToolkit.Core\obj\Release\net8.0-windows\OsUsbToolkit.Core.AssemblyInfo.cs
+D:\job\Project\OsUsbToolkit\src\OsUsbToolkit.Core\obj\Release\net8.0-windows\OsUsbToolkit.Core.csproj.CoreCompileInputs.cache
+D:\job\Project\OsUsbToolkit\src\OsUsbToolkit.Core\obj\Release\net8.0-windows\OsUsbToolkit.Core.dll
+D:\job\Project\OsUsbToolkit\src\OsUsbToolkit.Core\obj\Release\net8.0-windows\refint\OsUsbToolkit.Core.dll
+D:\job\Project\OsUsbToolkit\src\OsUsbToolkit.Core\obj\Release\net8.0-windows\OsUsbToolkit.Core.pdb
+D:\job\Project\OsUsbToolkit\src\OsUsbToolkit.Core\obj\Release\net8.0-windows\ref\OsUsbToolkit.Core.dll
+D:\job\Project\OsUsbToolkit\src\OsUsbToolkit.Core\bin\Release\net8.0-windows\Assets\iso_catalog.json

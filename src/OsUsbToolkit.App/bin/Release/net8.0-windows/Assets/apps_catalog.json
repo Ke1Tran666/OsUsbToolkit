@@ -1,0 +1,192 @@
+[
+  {
+    "id": "google-chrome",
+    "name": "Google Chrome",
+    "category": "Trình duyệt",
+    "wingetId": "Google.Chrome",
+    "offlineRelativePath": "ChromeSetup.exe",
+    "silentArgs": "/silent /install",
+    "isDefaultSelected": true,
+    "description": "Trình duyệt web phổ biến nhất."
+  },
+  {
+    "id": "mozilla-firefox",
+    "name": "Mozilla Firefox",
+    "category": "Trình duyệt",
+    "wingetId": "Mozilla.Firefox",
+    "offlineRelativePath": "FirefoxSetup.exe",
+    "silentArgs": "-ms",
+    "isDefaultSelected": false,
+    "description": "Trình duyệt mã nguồn mở bảo mật cao."
+  },
+  {
+    "id": "brave-browser",
+    "name": "Brave Browser",
+    "category": "Trình duyệt",
+    "wingetId": "Brave.Brave",
+    "offlineRelativePath": "BraveSetup.exe",
+    "silentArgs": "--silent --install",
+    "isDefaultSelected": false,
+    "description": "Trình duyệt tích hợp chặn quảng cáo sẵn."
+  },
+  {
+    "id": "evkey",
+    "name": "EVKey (Bộ gõ tiếng Việt)",
+    "category": "Văn phòng & Tiếng Việt",
+    "wingetId": "LamQuangMinh.EVKey",
+    "offlineRelativePath": "EVKeySetup.exe",
+    "silentArgs": "/S",
+    "isDefaultSelected": true,
+    "description": "Bộ gõ tiếng Việt ổn định, sửa lỗi dấu gạch chân trên trình duyệt."
+  },
+  {
+    "id": "wps-office",
+    "name": "WPS Office (Word, Excel, PowerPoint, PDF)",
+    "category": "Văn phòng & Tiếng Việt",
+    "wingetId": "Kingsoft.WPSOffice",
+    "offlineRelativePath": "WPSOfficeSetup.exe",
+    "silentArgs": "/S",
+    "isDefaultSelected": true,
+    "description": "Bộ ứng dụng văn phòng nhẹ, giao diện giống Microsoft Office, mở mượt Word/Excel/PPT/PDF."
+  },
+  {
+    "id": "libreoffice",
+    "name": "LibreOffice",
+    "category": "Văn phòng & Tiếng Việt",
+    "wingetId": "TheDocumentFoundation.LibreOffice",
+    "offlineRelativePath": "LibreOffice.msi",
+    "silentArgs": "/qn /norestart",
+    "isDefaultSelected": true,
+    "description": "Bộ ứng dụng văn phòng miễn phí (Word, Excel, PowerPoint)."
+  },
+  {
+    "id": "onlyoffice",
+    "name": "ONLYOFFICE Desktop Editors",
+    "category": "Văn phòng & Tiếng Việt",
+    "wingetId": "ONLYOFFICE.DesktopEditors",
+    "offlineRelativePath": "OnlyOfficeSetup.exe",
+    "silentArgs": "/VERYSILENT /NORESTART",
+    "isDefaultSelected": false,
+    "description": "Bộ văn phòng tương thích cao với định dạng Microsoft Office."
+  },
+  {
+    "id": "sumatrapdf",
+    "name": "SumatraPDF",
+    "category": "Văn phòng & Tiếng Việt",
+    "wingetId": "SumatraPDF.SumatraPDF",
+    "offlineRelativePath": "SumatraPDF-Setup.exe",
+    "silentArgs": "-s -all-users",
+    "isDefaultSelected": true,
+    "description": "Trình đọc file PDF, EPUB siêu nhẹ, mở tức thì."
+  },
+  {
+    "id": "foxit-pdf",
+    "name": "Foxit PDF Reader",
+    "category": "Văn phòng & Tiếng Việt",
+    "wingetId": "Foxit.FoxitReader",
+    "offlineRelativePath": "FoxitReaderSetup.exe",
+    "silentArgs": "/VERYSILENT /NORESTART",
+    "isDefaultSelected": false,
+    "description": "Trình đọc và ghi chú PDF chuyên nghiệp."
+  },
+  {
+    "id": "7zip",
+    "name": "7-Zip",
+    "category": "Tiện ích hệ thống",
+    "wingetId": "7zip.7zip",
+    "offlineRelativePath": "7z-x64.exe",
+    "silentArgs": "/S",
+    "isDefaultSelected": true,
+    "description": "Công cụ nén và giải nén miễn phí (.zip, .rar, .7z, .tar)."
+  },
+  {
+    "id": "winrar",
+    "name": "WinRAR",
+    "category": "Tiện ích hệ thống",
+    "wingetId": "RARLab.WinRAR",
+    "offlineRelativePath": "winrar-x64.exe",
+    "silentArgs": "/S",
+    "isDefaultSelected": false,
+    "description": "Trình giải nén file RAR/ZIP quen thuộc."
+  },
+  {
+    "id": "everything",
+    "name": "Voidtools Everything",
+    "category": "Tiện ích hệ thống",
+    "wingetId": "voidtools.Everything",
+    "offlineRelativePath": "Everything-Setup.exe",
+    "silentArgs": "/S",
+    "isDefaultSelected": true,
+    "description": "Tìm kiếm mọi file trên máy tính chỉ trong tích tắc."
+  },
+  {
+    "id": "ultraviewer",
+    "name": "UltraViewer",
+    "category": "Tiện ích hệ thống",
+    "wingetId": "DucFabulous.UltraViewer",
+    "offlineRelativePath": "UltraViewer_setup.exe",
+    "silentArgs": "/VERYSILENT /NORESTART",
+    "isDefaultSelected": false,
+    "description": "Hỗ trợ điều khiển máy tính từ xa."
+  },
+  {
+    "id": "vcredist-x64",
+    "name": "Visual C++ Redistributable 2015-2022 (x64)",
+    "category": "Thư viện Runtime",
+    "wingetId": "Microsoft.VCRedist.2015+.x64",
+    "offlineRelativePath": "vc_redist.x64.exe",
+    "silentArgs": "/install /quiet /norestart",
+    "isDefaultSelected": true,
+    "description": "Thư viện nền tảng bắt buộc để chạy hầu hết game & phần mềm."
+  },
+  {
+    "id": "vcredist-x86",
+    "name": "Visual C++ Redistributable 2015-2022 (x86)",
+    "category": "Thư viện Runtime",
+    "wingetId": "Microsoft.VCRedist.2015+.x86",
+    "offlineRelativePath": "vc_redist.x86.exe",
+    "silentArgs": "/install /quiet /norestart",
+    "isDefaultSelected": true,
+    "description": "Thư viện nền tảng 32-bit hỗ trợ phần mềm cũ."
+  },
+  {
+    "id": "dotnet-desktop-8",
+    "name": ".NET 8 Desktop Runtime",
+    "category": "Thư viện Runtime",
+    "wingetId": "Microsoft.DotNet.DesktopRuntime.8",
+    "offlineRelativePath": "windowsdesktop-runtime-8-win-x64.exe",
+    "silentArgs": "/install /quiet /norestart",
+    "isDefaultSelected": true,
+    "description": "Môi trường chạy ứng dụng Windows hiện đại (.NET 8)."
+  },
+  {
+    "id": "vlc",
+    "name": "VLC Media Player",
+    "category": "Giao tiếp & Media",
+    "wingetId": "VideoLAN.VLC",
+    "offlineRelativePath": "vlc-win64.exe",
+    "silentArgs": "/L=1033 /S",
+    "isDefaultSelected": true,
+    "description": "Trình phát video & âm thanh hỗ trợ mọi định dạng."
+  },
+  {
+    "id": "zalo",
+    "name": "Zalo PC",
+    "category": "Giao tiếp & Media",
+    "wingetId": "VNGCorp.Zalo",
+    "offlineRelativePath": "ZaloSetup.exe",
+    "silentArgs": "/S",
+    "isDefaultSelected": false,
+    "description": "Ứng dụng nhắn tin và làm việc phổ biến tại Việt Nam."
+  },
+  {
+    "id": "vscode",
+    "name": "Visual Studio Code",
+    "category": "Lập trình & Kỹ thuật",
+    "wingetId": "Microsoft.VisualStudioCode",
+    "offlineRelativePath": "VSCodeUserSetup-x64.exe",
+    "silentArgs": "/VERYSILENT /MERGETASKS=!runcode",
+    "isDefaultSelected": false,
+    "description": "Trình soạn thảo mã nguồn đa năng."
+  }
+]

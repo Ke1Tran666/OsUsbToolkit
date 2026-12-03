@@ -1,0 +1,63 @@
+<UserControl x:Class="OsUsbToolkit.App.Views.SoftwareView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <!-- Header -->
+        <StackPanel Grid.Row="0" Margin="0,0,0,14">
+            <TextBlock Text="Cài Đặt Phần Mềm Cơ Bản Cần Thiết (Silent Batch)" FontSize="22" FontWeight="Bold" Foreground="White"/>
+            <TextBlock Text="Cài đặt tự động không cần bấm Next qua WinGet (Online) kết hợp dự phòng bộ cài .exe/.msi ngay trên USB (Offline)."
+                       FontSize="13" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,5,0,0"/>
+        </StackPanel>
+
+        <!-- Controls -->
+        <Border Grid.Row="1" Style="{StaticResource CardBorderStyle}">
+            <WrapPanel VerticalAlignment="Center">
+                <TextBlock Text="Chế độ cài:" VerticalAlignment="Center" FontWeight="SemiBold" Margin="0,0,8,6"/>
+                <ComboBox ItemsSource="{Binding AvailableModes}" SelectedItem="{Binding SelectedMode}" Width="145" Height="34" Margin="0,0,14,6"/>
+                <Button Content="Cài đặt các phần mềm đã chọn" Command="{Binding InstallSelectedCommand}" Style="{StaticResource SuccessButtonStyle}" Margin="0,0,10,6"/>
+                <Button Content="Chọn bộ mặc định" Command="{Binding SelectDefaultCommand}" Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,8,6"/>
+                <Button Content="Chọn tất cả" Command="{Binding SelectAllCommand}" Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,8,6"/>
+                <Button Content="Bỏ chọn" Command="{Binding SelectNoneCommand}" Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,8,6"/>
+                <Button Content="Mở apps_offline" Command="{Binding OpenOfflineAppsFolderCommand}" Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,0,6"/>
+            </WrapPanel>
+        </Border>
+
+        <!-- Software Checklist -->
+        <Border Grid.Row="2" Style="{StaticResource CardBorderStyle}" Margin="0,0,0,12">
+            <DataGrid ItemsSource="{Binding SoftwareRows}" IsReadOnly="True">
+                <DataGrid.Columns>
+                    <DataGridTemplateColumn Header="Cài" Width="54">
+                        <DataGridTemplateColumn.CellTemplate>
+                            <DataTemplate>
+                                <CheckBox Style="{StaticResource GridCheckBoxStyle}"
+                                          IsChecked="{Binding IsSelected, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
+                            </DataTemplate>
+                        </DataGridTemplateColumn.CellTemplate>
+                    </DataGridTemplateColumn>
+                    <DataGridTextColumn Header="Tên phần mềm" Binding="{Binding Item.Name}" Width="1.25*" IsReadOnly="True" ElementStyle="{StaticResource DataGridCellTextStyle}"/>
+                    <DataGridTextColumn Header="Danh mục" Binding="{Binding Item.Category}" Width="160" IsReadOnly="True" ElementStyle="{StaticResource DataGridCellTextStyle}"/>
+                    <DataGridTextColumn Header="Nguồn cài" Binding="{Binding OfflineBadge}" Width="135" IsReadOnly="True" ElementStyle="{StaticResource DataGridCellTextStyle}"/>
+                    <DataGridTextColumn Header="Trạng thái" Binding="{Binding InstallStatus}" Width="170" IsReadOnly="True" ElementStyle="{StaticResource DataGridCellTextStyle}"/>
+                    <DataGridTextColumn Header="Mô tả" Binding="{Binding Item.Description}" Width="1.4*" IsReadOnly="True" ElementStyle="{StaticResource DataGridCellTextStyle}"/>
+                </DataGrid.Columns>
+            </DataGrid>
+        </Border>
+
+        <!-- Status & Log -->
+        <Border Grid.Row="3" Style="{StaticResource CardBorderStyle}" Margin="0">
+            <StackPanel>
+                <TextBlock Text="{Binding StatusMessage}" FontSize="12.5" Foreground="#93C5FD" Margin="0,0,0,7"/>
+                <TextBox Text="{Binding LogOutput, Mode=OneWay}" IsReadOnly="True" Height="98"
+                         VerticalContentAlignment="Top" Padding="10,8"
+                         FontFamily="Consolas" FontSize="11.5" VerticalScrollBarVisibility="Auto"/>
+            </StackPanel>
+        </Border>
+    </Grid>
+</UserControl>

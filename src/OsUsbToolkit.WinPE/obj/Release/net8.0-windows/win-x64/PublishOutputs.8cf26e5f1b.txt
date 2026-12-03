@@ -1,0 +1,7 @@
+D:\job\Project\OsUsbToolkit\dist\OSUSB_Tools\OsUsbWinPE.pdb
+D:\job\Project\OsUsbToolkit\dist\OSUSB_Tools\Assets\apps_catalog.json
+D:\job\Project\OsUsbToolkit\dist\OSUSB_Tools\Assets\iso_catalog.json
+D:\job\Project\OsUsbToolkit\dist\OSUSB_Tools\Assets\linux_post_install.sh
+D:\job\Project\OsUsbToolkit\dist\OSUSB_Tools\Assets\os_profiles.json
+D:\job\Project\OsUsbToolkit\dist\OSUSB_Tools\OsUsbToolkit.Core.pdb
+D:\job\Project\OsUsbToolkit\dist\OSUSB_Tools\OsUsbWinPE.exe

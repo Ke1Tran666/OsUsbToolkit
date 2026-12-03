@@ -1,0 +1,110 @@
+using OsUsbToolkit.Core.Models;
+using OsUsbToolkit.Core.Services;
+using Xunit;
+
+namespace OsUsbToolkit.Core.Tests;
+
+public class BackupServiceTests
+{
+    [Fact]
+    public async Task CreateAndRestoreBackup_PreservesContentAndVerifiesSha256()
+    {
+        var root = Path.Combine(Path.GetTempPath(), "OsUsbToolkit_BackupTest_" + Guid.NewGuid().ToString("N"));
+        var fakeSourceDocs = Path.Combine(root, "SourceProfile", "Documents");
+        var backupDest = Path.Combine(root, "UsbBackups");
+        var restoreProfile = Path.Combine(root, "NewUserProfile");
+
+        Directory.CreateDirectory(fakeSourceDocs);
+        Directory.CreateDirectory(backupDest);
+        Directory.CreateDirectory(restoreProfile);
+
+        var sampleFile = Path.Combine(fakeSourceDocs, "important_report.txt");
+        const string expectedContent = "Du lieu quan trong can sao luu truoc khi cai he dieu hanh!";
+        await File.WriteAllTextAsync(sampleFile, expectedContent);
+
+        try
+        {
+            var service = new BackupService();
+            var sources = new List<BackupSourceItem>
+            {
+                new()
+                {
+                    Name = "Documents",
+                    SourcePath = fakeSourceDocs,
+                    Category = "Documents",
+                    IsSelected = true
+                }
+            };
+
+            var manifest = await service.CreateBackupAsync(
+                sources,
+                backupDest,
+                includeWifiProfiles: false,
+                includeExportedDrivers: false,
+                computeSha256: true);
+
+            Assert.Equal(1, manifest.TotalFiles);
+            Assert.Equal(0, manifest.SkippedFiles);
+            Assert.False(string.IsNullOrWhiteSpace(manifest.Files[0].Sha256));
+
+            var manifestPath = Path.Combine(backupDest, manifest.BackupId, "backup_manifest.json");
+            Assert.True(File.Exists(manifestPath));
+
+            var (restored, failed, _) = await service.RestoreBackupAsync(
+                manifestPath,
+                targetUserProfileRoot: restoreProfile,
+                verifySha256: true);
+
+            Assert.Equal(1, restored);
+            Assert.Equal(0, failed);
+
+            var restoredFile = Path.Combine(restoreProfile, "Documents", "important_report.txt");
+            Assert.True(File.Exists(restoredFile));
+            Assert.Equal(expectedContent, await File.ReadAllTextAsync(restoredFile));
+        }
+        finally
+        {
+            if (Directory.Exists(root)) Directory.Delete(root, true);
+        }
+    }
+
+    [Fact]
+    public async Task RestoreBackup_DetectsCorruptedFileViaSha256()
+    {
+        var root = Path.Combine(Path.GetTempPath(), "OsUsbToolkit_CorruptTest_" + Guid.NewGuid().ToString("N"));
+        var fakeDesktop = Path.Combine(root, "SrcDesktop");
+        var backupDest = Path.Combine(root, "UsbBackups");
+        var restoreProfile = Path.Combine(root, "NewProfile");
+
+        Directory.CreateDirectory(fakeDesktop);
+        Directory.CreateDirectory(backupDest);
+        Directory.CreateDirectory(restoreProfile);
+        await File.WriteAllTextAsync(Path.Combine(fakeDesktop, "notes.txt"), "Original clean data");
+
+        try
+        {
+            var service = new BackupService();
+            var manifest = await service.CreateBackupAsync(
+                new[] { new BackupSourceItem { Name = "Desktop", SourcePath = fakeDesktop, Category = "Desktop", IsSelected = true } },
+                backupDest,
+                includeWifiProfiles: false,
+                includeExportedDrivers: false,
+                computeSha256: true);
+
+            // Corrupt the backed-up copy
+            var backedUpFile = Path.Combine(backupDest, manifest.BackupId, manifest.Files[0].RelativeBackupPath.Replace('/', Path.DirectorySeparatorChar));
+            await File.WriteAllTextAsync(backedUpFile, "TAMPERED CORRUPT BYTES");
+
+            var manifestPath = Path.Combine(backupDest, manifest.BackupId, "backup_manifest.json");
+            var (restored, failed, logs) = await service.RestoreBackupAsync(manifestPath, restoreProfile, verifySha256: true);
+
+            Assert.Equal(0, restored);
+            Assert.Equal(1, failed);
+            Assert.Contains(logs, l => l.Contains("SHA-256"));
+        }
+        finally
+        {
+            if (Directory.Exists(root)) Directory.Delete(root, true);
+        }
+    }
+}

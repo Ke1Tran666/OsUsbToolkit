@@ -1,0 +1,59 @@
+using OsUsbToolkit.Core.Models;
+using OsUsbToolkit.Core.Services;
+using Xunit;
+
+namespace OsUsbToolkit.Core.Tests;
+
+public class SoftwareCatalogTests
+{
+    [Fact]
+    public void LoadCatalog_ContainsValidEssentialSoftwareItems()
+    {
+        var service = new SoftwareInstallerService();
+        var catalog = service.LoadCatalog();
+
+        Assert.NotEmpty(catalog);
+        Assert.Contains(catalog, s => s.Id == "google-chrome");
+        Assert.Contains(catalog, s => s.Id == "wps-office" && s.WingetId == "Kingsoft.WPSOffice");
+        Assert.Contains(catalog, s => s.Id == "7zip");
+        Assert.Contains(catalog, s => s.Id == "evkey");
+        Assert.All(catalog, item =>
+        {
+            Assert.False(string.IsNullOrWhiteSpace(item.Id));
+            Assert.False(string.IsNullOrWhiteSpace(item.Name));
+            Assert.False(string.IsNullOrWhiteSpace(item.WingetId));
+        });
+    }
+
+    [Fact]
+    public void BuildWingetInstallArguments_FormatsSilentExactFlags()
+    {
+        var item = new SoftwareItem { Id = "7zip", Name = "7-Zip", WingetId = "7zip.7zip" };
+        var args = SoftwareInstallerService.BuildWingetInstallArguments(item);
+
+        Assert.Contains("--id \"7zip.7zip\"", args);
+        Assert.Contains("--silent", args);
+        Assert.Contains("--accept-package-agreements", args);
+        Assert.Contains("--accept-source-agreements", args);
+    }
+
+    [Fact]
+    public void ResolveOfflineInstallerPath_FindsFileWhenPresent()
+    {
+        var tempDir = Path.Combine(Path.GetTempPath(), "OsUsbToolkit_AppTest_" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(tempDir);
+        var fakeExe = Path.Combine(tempDir, "7z-x64.exe");
+        File.WriteAllText(fakeExe, "dummy");
+
+        try
+        {
+            var item = new SoftwareItem { Id = "7zip", OfflineRelativePath = "7z-x64.exe" };
+            var found = SoftwareInstallerService.ResolveOfflineInstallerPath(item, tempDir);
+            Assert.Equal(fakeExe, found);
+        }
+        finally
+        {
+            if (Directory.Exists(tempDir)) Directory.Delete(tempDir, true);
+        }
+    }
+}
