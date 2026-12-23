@@ -119,6 +119,7 @@ public class HardwareCheckViewModel : ObservableObject
         finally
         {
             IsScanning = false;
+            SystemMemoryOptimizer.TrimMemory(compactLoh: false);
         }
     }
 

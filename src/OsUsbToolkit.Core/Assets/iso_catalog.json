@@ -9,6 +9,7 @@
     "downloadKind": "MicrosoftPortal",
     "officialPageUrl": "https://www.microsoft.com/software-download/windows11",
     "suggestedFileName": "Win11_x64.iso",
+    "localFilePattern": "^(?!.*ltsc).*(win(dows)?[\\s._-]*11).*\\.iso$",
     "description": "Mở trang tải ISO Windows 11 chính thức của Microsoft. Sau khi tạo link tải trên trang, dán link vào ô 'Tải từ Link trực tiếp' bên dưới để tải thẳng vào USB."
   },
   {
@@ -21,6 +22,7 @@
     "downloadKind": "MicrosoftPortal",
     "officialPageUrl": "https://www.microsoft.com/en-us/evalcenter/evaluate-windows-11-enterprise",
     "suggestedFileName": "Win11_Enterprise_LTSC_2024_x64.iso",
+    "localFilePattern": ".*(win(dows)?[\\s._-]*11.*ltsc|ltsc.*win(dows)?[\\s._-]*11|26100.*ltsc|client_ltsc).*\\.iso$",
     "description": "Bản Windows 11 LTSC chính chủ Microsoft Evaluation Center — loại bỏ app thừa/quảng cáo, ít cập nhật tính năng gây lỗi, chạy cực nhẹ & ổn định lâu dài."
   },
   {
@@ -34,6 +36,7 @@
     "downloadUrl": "https://go.microsoft.com/fwlink/?linkid=2156295",
     "officialPageUrl": "https://www.microsoft.com/software-download/windows11",
     "suggestedFileName": "MediaCreationTool_Win11.exe",
+    "localFilePattern": "^MediaCreationTool.*(Win11|W11|23H2|24H2).*\\.exe$",
     "description": "Tải công cụ chính hãng Microsoft để tạo file ISO Windows 11 sạch không cần mở trình duyệt."
   },
   {
@@ -46,6 +49,7 @@
     "downloadKind": "MicrosoftPortal",
     "officialPageUrl": "https://www.microsoft.com/software-download/windows10",
     "suggestedFileName": "Win10_22H2_x64.iso",
+    "localFilePattern": "^(?!.*ltsc).*(win(dows)?[\\s._-]*10).*\\.iso$",
     "description": "Mở trang tải Windows 10 chính thức của Microsoft (hỗ trợ cả máy cũ không có TPM 2.0)."
   },
   {
@@ -59,6 +63,7 @@
     "downloadUrl": "https://go.microsoft.com/fwlink/?LinkId=2265055",
     "officialPageUrl": "https://www.microsoft.com/software-download/windows10",
     "suggestedFileName": "MediaCreationTool_Win10.exe",
+    "localFilePattern": "^MediaCreationTool.*(Win10|W10|22H2).*\\.exe$",
     "description": "Tải công cụ tạo file ISO Windows 10 chính hãng từ máy chủ Microsoft."
   },
   {
@@ -74,6 +79,7 @@
     "checksumFileUrl": "https://releases.ubuntu.com/24.04/SHA256SUMS",
     "officialPageUrl": "https://ubuntu.com/download/desktop",
     "suggestedFileName": "ubuntu-24.04-desktop-amd64.iso",
+    "localFilePattern": "^ubuntu[-._ ]?24\\.04.*desktop.*\\.iso$",
     "description": "Bản Ubuntu LTS hỗ trợ dài hạn từ Canonical, tự động chọn bản point-release mới nhất và kiểm chứng SHA-256 chính hãng."
   },
   {
@@ -88,6 +94,7 @@
     "checksumFileUrl": "https://mirrors.kernel.org/linuxmint/stable/22.3/sha256sum.txt",
     "officialPageUrl": "https://linuxmint.com/download.php",
     "suggestedFileName": "linuxmint-22.3-xfce-64bit.iso",
+    "localFilePattern": "^linuxmint[-._ ]?22(\\.\\d+)?[-._ ]?xfce.*\\.iso$",
     "description": "Giao diện quen thuộc giống Windows, siêu nhẹ cho laptop/PC cấu hình trung bình hoặc ổ HDD, tải từ mirror chính thức kernel.org."
   },
   {
@@ -102,6 +109,7 @@
     "checksumFileUrl": "https://mirrors.kernel.org/linuxmint/stable/22.3/sha256sum.txt",
     "officialPageUrl": "https://linuxmint.com/download.php",
     "suggestedFileName": "linuxmint-22.3-cinnamon-64bit.iso",
+    "localFilePattern": "^linuxmint[-._ ]?22(\\.\\d+)?[-._ ]?cinnamon.*\\.iso$",
     "description": "Phiên bản Linux Mint chủ lực với giao diện Cinnamon hiện đại, dễ dùng cho người mới chuyển từ Windows."
   },
   {
@@ -116,6 +124,7 @@
     "isoFilenamePattern": "Fedora-Workstation-Live-[0-9._-]+\\.x86_64\\.iso",
     "officialPageUrl": "https://fedoraproject.org/workstation/download",
     "suggestedFileName": "Fedora-Workstation-Live-x86_64.iso",
+    "localFilePattern": "^Fedora-Workstation-Live-.*\\.iso$",
     "description": "Linux nhân mới nhất từ cộng đồng Red Hat/Fedora, tương thích tốt với phần cứng thế hệ mới."
   },
   {
@@ -131,6 +140,7 @@
     "checksumFileUrl": "https://cdimage.debian.org/debian-cd/current/amd64/iso-cd/SHA256SUMS",
     "officialPageUrl": "https://www.debian.org/distrib/",
     "suggestedFileName": "debian-amd64-netinst.iso",
+    "localFilePattern": "^debian-[0-9.]+-amd64-netinst\\.iso$",
     "description": "Bản Debian siêu ổn định và gọn nhẹ (~700 MB), tự động dò bản mới nhất kèm kiểm chứng SHA-256."
   },
   {
@@ -144,6 +154,7 @@
     "downloadUrl": "https://www.hirensbootcd.org/files/HBCD_PE_x64.iso",
     "officialPageUrl": "https://www.hirensbootcd.org/download/",
     "suggestedFileName": "HBCD_PE_x64.iso",
+    "localFilePattern": "(hbcd|hiren).*pe.*\\.iso$",
     "description": "Môi trường Windows PE cứu hộ mạnh mẽ để chia ổ đĩa, sao lưu dữ liệu và chạy OsUsbToolkit khi Windows cũ bị lỗi."
   }
 ]

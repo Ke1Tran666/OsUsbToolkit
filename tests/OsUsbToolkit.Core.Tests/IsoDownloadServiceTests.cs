@@ -100,15 +100,112 @@ public class IsoDownloadServiceTests
         }
     }
 
+    [Fact]
+    public void DetectExistingCatalogFiles_DetectsUbuntuLtsWin11LtscAndPartialDownloads()
+    {
+        var service = new IsoDownloadService();
+        var catalog = service.LoadCatalog();
+
+        var tempUsb = Path.Combine(Path.GetTempPath(), "OsUsbToolkit_DetectTest_" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(Path.Combine(tempUsb, "ISO", "Linux"));
+        Directory.CreateDirectory(Path.Combine(tempUsb, "ISO", "Windows"));
+
+        try
+        {
+            var ubuntuPath = Path.Combine(tempUsb, "ISO", "Linux", "ubuntu-24.04.2-desktop-amd64.iso");
+            var win11LtscPath = Path.Combine(tempUsb, "ISO", "Windows", "26100.1742.240906-0331.ge_release_svc_refresh_CLIENT_LTSC_EVAL_x64FRE_en-us.iso");
+            var mintPartPath = Path.Combine(tempUsb, "ISO", "Linux", "linuxmint-22.3-xfce-64bit.iso.part");
+
+            File.WriteAllBytes(ubuntuPath, new byte[2048]);
+            File.WriteAllBytes(win11LtscPath, new byte[4096]);
+            File.WriteAllBytes(mintPartPath, new byte[1024]);
+
+            var matches = service.DetectExistingCatalogFiles(catalog, tempUsb);
+
+            Assert.Equal(LocalIsoStatus.Exists, matches["ubuntu-2404-lts"].Status);
+            Assert.Equal(ubuntuPath, matches["ubuntu-2404-lts"].FilePath);
+
+            Assert.Equal(LocalIsoStatus.Exists, matches["win11-ltsc-2024"].Status);
+            Assert.Equal(win11LtscPath, matches["win11-ltsc-2024"].FilePath);
+
+            // LTSC ISO must NOT falsely mark regular Windows 11 as existing
+            Assert.Equal(LocalIsoStatus.NotFound, matches["win11-microsoft-portal"].Status);
+
+            Assert.Equal(LocalIsoStatus.PartialDownload, matches["linux-mint-22-xfce"].Status);
+            Assert.Equal(mintPartPath, matches["linux-mint-22-xfce"].FilePath);
+
+            Assert.Equal(LocalIsoStatus.NotFound, matches["hirens-bootcd-pe"].Status);
+        }
+        finally
+        {
+            if (Directory.Exists(tempUsb)) Directory.Delete(tempUsb, true);
+        }
+    }
+
+    [Fact]
+    public async Task DownloadDirectUrlToUsbAsync_SkipsExistingFileUnlessOverwriteRequested()
+    {
+        var existingBytes = Encoding.UTF8.GetBytes("EXISTING_LOCAL_ISO_CONTENT");
+        var newBytes = Encoding.UTF8.GetBytes("NEW_REMOTE_ISO_CONTENT_12345");
+
+        var handler = new FakeRangeHttpHandler(newBytes);
+        using var httpClient = new HttpClient(handler);
+        var service = new IsoDownloadService(httpClient);
+
+        var tempUsb = Path.Combine(Path.GetTempPath(), "OsUsbToolkit_ExistTest_" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(Path.Combine(tempUsb, "ISO", "Linux"));
+        var isoPath = Path.Combine(tempUsb, "ISO", "Linux", "ubuntu-24.04-desktop-amd64.iso");
+        await File.WriteAllBytesAsync(isoPath, existingBytes);
+
+        try
+        {
+            // Default overwriteExisting = false -> skips download without HTTP call
+            var skipResult = await service.DownloadDirectUrlToUsbAsync(
+                "https://releases.example.org/ubuntu-24.04-desktop-amd64.iso",
+                tempUsb,
+                OsCategory.Linux,
+                customFileName: "ubuntu-24.04-desktop-amd64.iso",
+                verifyChecksum: false,
+                autoUpdateVentoyConfig: false,
+                overwriteExisting: false);
+
+            Assert.True(skipResult.Success);
+            Assert.True(skipResult.AlreadyExisted);
+            Assert.Equal(0, handler.RequestCount);
+            Assert.Equal(existingBytes, await File.ReadAllBytesAsync(isoPath));
+
+            // Explicit overwriteExisting = true -> downloads and replaces file
+            var overwriteResult = await service.DownloadDirectUrlToUsbAsync(
+                "https://releases.example.org/ubuntu-24.04-desktop-amd64.iso",
+                tempUsb,
+                OsCategory.Linux,
+                customFileName: "ubuntu-24.04-desktop-amd64.iso",
+                verifyChecksum: false,
+                autoUpdateVentoyConfig: false,
+                overwriteExisting: true);
+
+            Assert.True(overwriteResult.Success);
+            Assert.False(overwriteResult.AlreadyExisted);
+            Assert.Equal(1, handler.RequestCount);
+            Assert.Equal(newBytes, await File.ReadAllBytesAsync(isoPath));
+        }
+        finally
+        {
+            if (Directory.Exists(tempUsb)) Directory.Delete(tempUsb, true);
+        }
+    }
+
     private sealed class FakeRangeHttpHandler : HttpMessageHandler
     {
         private readonly byte[] _data;
         public bool ReceivedRangeHeader { get; private set; }
+        public int RequestCount { get; private set; }
 
         public FakeRangeHttpHandler(byte[] data) => _data = data;
 
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
+            RequestCount++;
             if (request.Headers.Range?.Ranges.FirstOrDefault()?.From is long start && start > 0 && start < _data.Length)
             {
                 ReceivedRangeHeader = true;

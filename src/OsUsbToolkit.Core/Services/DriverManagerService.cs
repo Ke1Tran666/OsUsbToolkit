@@ -8,6 +8,15 @@ namespace OsUsbToolkit.Core.Services;
 
 public class DriverManagerService
 {
+    private static readonly Lazy<HttpClient> SharedProbeHttpClient = new(() => new HttpClient(new SocketsHttpHandler
+    {
+        PooledConnectionLifetime = TimeSpan.FromMinutes(2),
+        PooledConnectionIdleTimeout = TimeSpan.FromSeconds(20)
+    })
+    {
+        Timeout = TimeSpan.FromSeconds(4)
+    });
+
     public Task<List<DriverDeviceInfo>> ScanProblemDevicesAsync(CancellationToken ct = default)
     {
         return Task.Run(() =>
@@ -17,18 +26,22 @@ public class DriverManagerService
             {
                 using var searcher = new ManagementObjectSearcher(
                     "SELECT Name, PNPClass, PNPDeviceID, Manufacturer, ConfigManagerErrorCode, Status FROM Win32_PnPEntity WHERE ConfigManagerErrorCode != 0");
-                foreach (ManagementObject obj in searcher.Get())
+                using var results = searcher.Get();
+                foreach (ManagementBaseObject obj in results)
                 {
-                    ct.ThrowIfCancellationRequested();
-                    list.Add(new DriverDeviceInfo
+                    using (obj)
                     {
-                        Name = obj["Name"]?.ToString()?.Trim() ?? "Thiết bị chưa xác định",
-                        DeviceClass = obj["PNPClass"]?.ToString()?.Trim() ?? "Unknown",
-                        PnpDeviceId = obj["PNPDeviceID"]?.ToString()?.Trim() ?? "",
-                        Manufacturer = obj["Manufacturer"]?.ToString()?.Trim() ?? "Unknown",
-                        ConfigManagerErrorCode = Convert.ToUInt32(obj["ConfigManagerErrorCode"] ?? 0),
-                        Status = obj["Status"]?.ToString()?.Trim() ?? "Error"
-                    });
+                        ct.ThrowIfCancellationRequested();
+                        list.Add(new DriverDeviceInfo
+                        {
+                            Name = obj["Name"]?.ToString()?.Trim() ?? "Thiết bị chưa xác định",
+                            DeviceClass = obj["PNPClass"]?.ToString()?.Trim() ?? "Unknown",
+                            PnpDeviceId = obj["PNPDeviceID"]?.ToString()?.Trim() ?? "",
+                            Manufacturer = obj["Manufacturer"]?.ToString()?.Trim() ?? "Unknown",
+                            ConfigManagerErrorCode = Convert.ToUInt32(obj["ConfigManagerErrorCode"] ?? 0),
+                            Status = obj["Status"]?.ToString()?.Trim() ?? "Error"
+                        });
+                    }
                 }
             }
             catch
@@ -56,8 +69,7 @@ public class DriverManagerService
 
         try
         {
-            using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(4) };
-            using var resp = await http.GetAsync("http://www.msftconnecttest.com/connecttest.txt", ct);
+            using var resp = await SharedProbeHttpClient.Value.GetAsync("http://www.msftconnecttest.com/connecttest.txt", HttpCompletionOption.ResponseHeadersRead, ct);
             return resp.IsSuccessStatusCode;
         }
         catch

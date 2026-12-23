@@ -44,8 +44,8 @@ public class DriverViewModel : ObservableObject
         set => SetProperty(ref _isBusy, value);
     }
 
-    private readonly StringBuilder _logBuilder = new();
-    public string LogOutput => _logBuilder.ToString();
+    private readonly BoundedLogBuffer _logBuffer = new(200);
+    public string LogOutput => _logBuffer.Text;
 
     public ICommand ScanDevicesCommand { get; }
     public ICommand RunHybridAutoInstallCommand { get; }
@@ -84,6 +84,7 @@ public class DriverViewModel : ObservableObject
         finally
         {
             IsBusy = false;
+            SystemMemoryOptimizer.TrimMemory(compactLoh: false);
         }
     }
 
@@ -120,6 +121,7 @@ public class DriverViewModel : ObservableObject
         finally
         {
             IsBusy = false;
+            SystemMemoryOptimizer.TrimMemory(compactLoh: false);
         }
     }
 
@@ -136,6 +138,7 @@ public class DriverViewModel : ObservableObject
         finally
         {
             IsBusy = false;
+            SystemMemoryOptimizer.TrimMemory(compactLoh: false);
         }
     }
 
@@ -152,6 +155,7 @@ public class DriverViewModel : ObservableObject
         finally
         {
             IsBusy = false;
+            SystemMemoryOptimizer.TrimMemory(compactLoh: false);
         }
     }
 
@@ -170,7 +174,7 @@ public class DriverViewModel : ObservableObject
 
     private void AppendLog(string msg)
     {
-        _logBuilder.AppendLine($"[{DateTime.Now:HH:mm:ss}] {msg}");
+        _logBuffer.AppendLine($"[{DateTime.Now:HH:mm:ss}] {msg}");
         OnPropertyChanged(nameof(LogOutput));
     }
 }

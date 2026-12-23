@@ -39,7 +39,7 @@ Copy-Item "$RootDir\src\OsUsbToolkit.Core\Assets\linux_post_install.sh" "$Output
 
 $marker = @{
     toolkitName = "OS USB Toolkit"
-    version     = "1.0.0"
+    version     = "1.1.0"
     createdUtc  = (Get-Date).ToUniversalTime().ToString("o")
 } | ConvertTo-Json
 Set-Content -Path "$OutputDir\OSUSB_MARKER.json" -Value $marker -Encoding UTF8

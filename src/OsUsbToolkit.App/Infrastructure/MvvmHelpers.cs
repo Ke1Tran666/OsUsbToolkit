@@ -1,8 +1,52 @@
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
+using System.Text;
 using System.Windows.Input;
 
 namespace OsUsbToolkit.App.Infrastructure;
+
+/// <summary>
+/// Ring-bounded log buffer that caps memory usage regardless of session length.
+/// </summary>
+public sealed class BoundedLogBuffer
+{
+    private readonly Queue<string> _lines;
+    private readonly int _maxLines;
+    private string _cachedText = string.Empty;
+    private bool _dirty;
+
+    public BoundedLogBuffer(int maxLines = 200)
+    {
+        _maxLines = Math.Max(20, maxLines);
+        _lines = new Queue<string>(_maxLines);
+    }
+
+    public void AppendLine(string line)
+    {
+        if (_lines.Count >= _maxLines)
+        {
+            _lines.Dequeue();
+        }
+        _lines.Enqueue(line);
+        _dirty = true;
+    }
+
+    public string Text
+    {
+        get
+        {
+            if (!_dirty) return _cachedText;
+            var sb = new StringBuilder(_lines.Count * 64);
+            foreach (var line in _lines)
+            {
+                sb.AppendLine(line);
+            }
+            _cachedText = sb.ToString();
+            _dirty = false;
+            return _cachedText;
+        }
+    }
+}
 
 public abstract class ObservableObject : INotifyPropertyChanged
 {

@@ -9,7 +9,14 @@
     <ApplicationIcon>..\OsUsbToolkit.App\Assets\app.ico</ApplicationIcon>
     <AssemblyName>OsUsbWinPE</AssemblyName>
     <RootNamespace>OsUsbToolkit.WinPE</RootNamespace>
-    <Version>1.0.0</Version>
+    <Version>1.1.0</Version>
+
+    <!-- Low-RAM .NET 8 GC Tuning for WinPE (often 512MB-2GB RAM) -->
+    <ServerGarbageCollection>false</ServerGarbageCollection>
+    <ConcurrentGarbageCollection>true</ConcurrentGarbageCollection>
+    <RetainVMGarbageCollection>false</RetainVMGarbageCollection>
+    <GarbageCollectionAdaptationMode>1</GarbageCollectionAdaptationMode>
+    <TieredCompilation>true</TieredCompilation>
   </PropertyGroup>
 
   <ItemGroup>

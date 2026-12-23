@@ -89,11 +89,8 @@ public class UsbIsoViewModel : ObservableObject
         set => SetProperty(ref _ventoyJsonPreview, value);
     }
 
-    private readonly StringBuilder _logBuilder = new();
-    public string LogOutput
-    {
-        get => _logBuilder.ToString();
-    }
+    private readonly BoundedLogBuffer _logBuffer = new(200);
+    public string LogOutput => _logBuffer.Text;
 
     public Action? OnOpenOfficialIsoDownloader { get; set; }
 
@@ -109,7 +106,7 @@ public class UsbIsoViewModel : ObservableObject
 
     public UsbIsoViewModel()
     {
-        RefreshUsbCommand = new RelayCommand(_ => RefreshUsbDrives());
+        RefreshUsbCommand = new AsyncRelayCommand(RefreshUsbDrivesAsync);
         BrowseStagingFolderCommand = new RelayCommand(_ => BrowseStagingFolder());
         InitializeUsbCommand = new AsyncRelayCommand(InitializeUsbAsync, () => !string.IsNullOrWhiteSpace(TargetRootPath));
         InstallVentoyCommand = new AsyncRelayCommand(InstallVentoyAsync, () => SelectedUsb != null && SelectedUsb.DiskNumber >= 0);
@@ -119,15 +116,22 @@ public class UsbIsoViewModel : ObservableObject
         RegenerateVentoyConfigCommand = new RelayCommand(_ => SaveVentoyConfig(), _ => !string.IsNullOrWhiteSpace(TargetRootPath));
         OpenUsbFolderCommand = new RelayCommand(_ => OpenTargetFolder(), _ => !string.IsNullOrWhiteSpace(TargetRootPath) && Directory.Exists(TargetRootPath));
 
-        RefreshUsbDrives();
+        _ = RefreshUsbDrivesAsync();
     }
 
     public void RefreshIsosPublic() => RefreshIsos();
 
-    public void RefreshUsbDrives()
+    public async Task RefreshUsbDrivesAsync()
     {
+        StatusMessage = "Đang quét các ổ USB gắn ngoài...";
+        var (drives, detectedToolkit) = await Task.Run(() =>
+        {
+            var found = _usbService.GetRemovableUsbDrives();
+            var toolkit = found.Count == 0 ? ToolkitPathResolver.FindToolkitUsbRoot() : null;
+            return (found, toolkit);
+        });
+
         UsbDrives.Clear();
-        var drives = _usbService.GetRemovableUsbDrives();
         foreach (var d in drives)
         {
             UsbDrives.Add(d);
@@ -140,11 +144,11 @@ public class UsbIsoViewModel : ObservableObject
         }
         else
         {
-            var detectedToolkit = ToolkitPathResolver.FindToolkitUsbRoot();
             if (!string.IsNullOrEmpty(detectedToolkit))
             {
                 TargetRootPath = detectedToolkit;
             }
+            StatusMessage = "Chọn USB (hoặc thư mục staging) để bắt đầu cấu hình đa ISO.";
             AppendLog("Chưa phát hiện USB gắn ngoài nào. Bạn có thể cắm USB rồi bấm 'Quét lại' hoặc chọn thư mục thử nghiệm.");
         }
     }
@@ -231,7 +235,7 @@ public class UsbIsoViewModel : ObservableObject
             if (ok)
             {
                 await Task.Delay(2500);
-                RefreshUsbDrives();
+                await RefreshUsbDrivesAsync();
                 if (!string.IsNullOrWhiteSpace(TargetRootPath) && Directory.Exists(TargetRootPath))
                 {
                     await _usbService.InitializeUsbStructureAsync(TargetRootPath, deployCurrentExecutables: true, logProg);
@@ -286,6 +290,7 @@ public class UsbIsoViewModel : ObservableObject
             SaveVentoyConfig();
             ProgressValue = 100;
             StatusMessage = "Đã nhập xong tất cả file ISO và tự động cập nhật ventoy.json!";
+            SystemMemoryOptimizer.TrimMemory(compactLoh: true);
         }
         catch (Exception ex)
         {
@@ -353,7 +358,7 @@ public class UsbIsoViewModel : ObservableObject
 
     private void AppendLog(string text)
     {
-        _logBuilder.AppendLine($"[{DateTime.Now:HH:mm:ss}] {text}");
+        _logBuffer.AppendLine($"[{DateTime.Now:HH:mm:ss}] {text}");
         OnPropertyChanged(nameof(LogOutput));
     }
 }

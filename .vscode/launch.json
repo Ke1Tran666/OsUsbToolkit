@@ -1,0 +1,38 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Run OS USB Toolkit (WPF)",
+      "type": "coreclr",
+      "request": "launch",
+      "preLaunchTask": "build-app",
+      "program": "${workspaceFolder}/src/OsUsbToolkit.App/bin/Debug/net8.0-windows/OsUsbToolkit.dll",
+      "args": [],
+      "cwd": "${workspaceFolder}",
+      "console": "internalConsole",
+      "stopAtEntry": false
+    },
+    {
+      "name": "Run OS USB Toolkit (Post-Install Mode)",
+      "type": "coreclr",
+      "request": "launch",
+      "preLaunchTask": "build-app",
+      "program": "${workspaceFolder}/src/OsUsbToolkit.App/bin/Debug/net8.0-windows/OsUsbToolkit.dll",
+      "args": ["--mode=postinstall"],
+      "cwd": "${workspaceFolder}",
+      "console": "internalConsole",
+      "stopAtEntry": false
+    },
+    {
+      "name": "Run WinPE CLI Helper",
+      "type": "coreclr",
+      "request": "launch",
+      "preLaunchTask": "build-winpe",
+      "program": "${workspaceFolder}/src/OsUsbToolkit.WinPE/bin/Debug/net8.0-windows/OsUsbWinPE.dll",
+      "args": [],
+      "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal",
+      "stopAtEntry": false
+    }
+  ]
+}

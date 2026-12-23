@@ -1,3 +1,4 @@
+using System.Buffers;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -131,31 +132,43 @@ public class IsoManagerService
         }
 
         string shaHex = string.Empty;
-        const int bufferSize = 4 * 1024 * 1024; // 4 MB chunks
-        var buffer = new byte[bufferSize];
+        const int bufferSize = 1024 * 1024; // 1 MB pooled buffer (no per-call LOH garbage)
+        var buffer = ArrayPool<byte>.Shared.Rent(bufferSize);
         long copiedBytes = 0;
         var sw = System.Diagnostics.Stopwatch.StartNew();
+        long lastReportMs = -200;
 
-        using var sha = computeSha256 ? IncrementalHash.CreateHash(HashAlgorithmName.SHA256) : null;
-        await using (var srcStream = new FileStream(sourceIsoPath, FileMode.Open, FileAccess.Read, FileShare.Read, bufferSize, useAsync: true))
-        await using (var dstStream = new FileStream(destPath, FileMode.Create, FileAccess.Write, FileShare.None, bufferSize, useAsync: true))
+        try
         {
-            int bytesRead;
-            while ((bytesRead = await srcStream.ReadAsync(buffer.AsMemory(0, buffer.Length), cancellationToken)) > 0)
+            using var sha = computeSha256 ? IncrementalHash.CreateHash(HashAlgorithmName.SHA256) : null;
+            await using (var srcStream = new FileStream(sourceIsoPath, FileMode.Open, FileAccess.Read, FileShare.Read, 4096, FileOptions.Asynchronous | FileOptions.SequentialScan))
+            await using (var dstStream = new FileStream(destPath, FileMode.Create, FileAccess.Write, FileShare.None, 4096, FileOptions.Asynchronous | FileOptions.SequentialScan))
             {
-                await dstStream.WriteAsync(buffer.AsMemory(0, bytesRead), cancellationToken);
-                sha?.AppendData(buffer, 0, bytesRead);
-                copiedBytes += bytesRead;
+                int bytesRead;
+                while ((bytesRead = await srcStream.ReadAsync(buffer.AsMemory(0, bufferSize), cancellationToken)) > 0)
+                {
+                    await dstStream.WriteAsync(buffer.AsMemory(0, bytesRead), cancellationToken);
+                    sha?.AppendData(buffer, 0, bytesRead);
+                    copiedBytes += bytesRead;
 
-                var pct = totalBytes > 0 ? (copiedBytes * 100.0) / totalBytes : 100.0;
-                var speedMb = sw.Elapsed.TotalSeconds > 0.2 ? (copiedBytes / (1024.0 * 1024.0)) / sw.Elapsed.TotalSeconds : 0;
-                progress?.Report((pct, $"Đang chép {fileName}: {pct:F1}% ({speedMb:F1} MB/s)"));
+                    if (progress != null && (copiedBytes == totalBytes || sw.ElapsedMilliseconds - lastReportMs >= 150))
+                    {
+                        lastReportMs = sw.ElapsedMilliseconds;
+                        var pct = totalBytes > 0 ? (copiedBytes * 100.0) / totalBytes : 100.0;
+                        var speedMb = sw.Elapsed.TotalSeconds > 0.2 ? (copiedBytes / (1024.0 * 1024.0)) / sw.Elapsed.TotalSeconds : 0;
+                        progress.Report((pct, $"Đang chép {fileName}: {pct:F1}% ({speedMb:F1} MB/s)"));
+                    }
+                }
+            }
+
+            if (sha != null)
+            {
+                shaHex = Convert.ToHexString(sha.GetHashAndReset()).ToLowerInvariant();
             }
         }
-
-        if (sha != null)
+        finally
         {
-            shaHex = Convert.ToHexString(sha.GetHashAndReset()).ToLowerInvariant();
+            ArrayPool<byte>.Shared.Return(buffer);
         }
 
         var relative = "/" + Path.GetRelativePath(usbRoot, destPath).Replace('\\', '/').TrimStart('/');

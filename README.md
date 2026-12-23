@@ -16,6 +16,32 @@ Bộ giải pháp trọn gói bằng **C# (.NET 8 WPF + WinPE CLI)** kết hợp
 - `tests/OsUsbToolkit.Core.Tests` — Bộ kiểm thử tự động xUnit.
 - `scripts/publish-usb.ps1` — Script đóng gói bản phân phối self-contained `win-x64` sẵn sàng chép lên USB.
 
+## Chạy trực tiếp ứng dụng từ mã nguồn (VS Code / Terminal)
+
+- **Chế độ Debug (mặc định khi chạy trong VS Code):** Không ép UAC để bạn có thể chạy thẳng `dotnet run` hoặc nhấn **F5** ngay trong VS Code. Nếu cần thao tác yêu cầu quyền quản trị (cài Ventoy, cài Driver hệ thống), chỉ cần bấm nút **"Khởi chạy lại với quyền Admin"** ở góc dưới sidebar.
+- **Chế độ Release / bản đóng gói USB:** Tự động áp dụng `app.manifest` (`requireAdministrator`).
+
+```powershell
+# Chạy trực tiếp từ terminal trong VS Code (không lỗi UAC)
+dotnet run --project src/OsUsbToolkit.App/OsUsbToolkit.App.csproj
+
+# Chạy chế độ Sau khi cài HĐH (Post-Install: Driver -> Phần mềm -> Khôi phục)
+dotnet run --project src/OsUsbToolkit.App/OsUsbToolkit.App.csproj -- --mode=postinstall
+
+# Chạy chế độ Tiền cài đặt (Pre-OS: Kiểm tra cấu hình & Sao lưu)
+dotnet run --project src/OsUsbToolkit.App/OsUsbToolkit.App.csproj -- --mode=preos
+
+# Chạy bản Release (yêu cầu quyền Admin — tự bật UAC)
+dotnet build src/OsUsbToolkit.App/OsUsbToolkit.App.csproj -c Release
+Start-Process "src\OsUsbToolkit.App\bin\Release\net8.0-windows\OsUsbToolkit.exe" -Verb RunAs
+
+# Chạy công cụ WinPE CLI (menu tương tác)
+dotnet run --project src/OsUsbToolkit.WinPE/OsUsbToolkit.WinPE.csproj
+
+# Chạy nhanh kiểm tra cấu hình phần cứng trên CLI
+dotnet run --project src/OsUsbToolkit.WinPE/OsUsbToolkit.WinPE.csproj -- --check
+```
+
 ## Hướng dẫn build & đóng gói lên USB
 
 ```powershell

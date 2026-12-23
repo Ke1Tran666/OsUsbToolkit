@@ -53,6 +53,9 @@ public class IsoDownloadCatalogItem
     [JsonPropertyName("suggestedFileName")]
     public string SuggestedFileName { get; set; } = string.Empty;
 
+    [JsonPropertyName("localFilePattern")]
+    public string LocalFilePattern { get; set; } = string.Empty;
+
     [JsonPropertyName("description")]
     public string Description { get; set; } = string.Empty;
 
@@ -82,9 +85,37 @@ public class IsoDownloadProgress
         : 0;
 }
 
+public enum LocalIsoStatus
+{
+    NotChecked,
+    NotFound,
+    PartialDownload,
+    Exists
+}
+
+public class LocalIsoMatch
+{
+    public LocalIsoStatus Status { get; set; } = LocalIsoStatus.NotFound;
+    public string FilePath { get; set; } = string.Empty;
+    public string FileName { get; set; } = string.Empty;
+    public long FileSizeBytes { get; set; }
+    public DateTime? LastModified { get; set; }
+
+    public bool Exists => Status == LocalIsoStatus.Exists;
+    public bool IsPartial => Status == LocalIsoStatus.PartialDownload;
+
+    public double SizeGb => FileSizeBytes / (1024.0 * 1024.0 * 1024.0);
+    public double SizeMb => FileSizeBytes / (1024.0 * 1024.0);
+
+    public string SizeDisplay => FileSizeBytes >= 1024L * 1024 * 1024
+        ? $"{SizeGb:F2} GB"
+        : $"{SizeMb:F1} MB";
+}
+
 public class IsoDownloadResult
 {
     public bool Success { get; set; }
+    public bool AlreadyExisted { get; set; }
     public string SavedFilePath { get; set; } = string.Empty;
     public string ResolvedUrl { get; set; } = string.Empty;
     public string ActualSha256 { get; set; } = string.Empty;

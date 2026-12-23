@@ -62,17 +62,21 @@ public class HardwareScannerService
         try
         {
             using var searcher = new ManagementObjectSearcher("SELECT Caption, Version, OSArchitecture FROM Win32_OperatingSystem");
-            foreach (ManagementObject obj in searcher.Get())
+            using var results = searcher.Get();
+            foreach (ManagementBaseObject obj in results)
             {
-                var caption = obj["Caption"]?.ToString()?.Trim() ?? "Windows";
-                var version = obj["Version"]?.ToString()?.Trim() ?? "";
-                var arch = obj["OSArchitecture"]?.ToString()?.Trim() ?? "";
-                report.CurrentOs = $"{caption} ({version} {arch})".Trim();
-                if (arch.Contains("64", StringComparison.OrdinalIgnoreCase))
+                using (obj)
                 {
-                    report.Is64BitArchitecture = true;
+                    var caption = obj["Caption"]?.ToString()?.Trim() ?? "Windows";
+                    var version = obj["Version"]?.ToString()?.Trim() ?? "";
+                    var arch = obj["OSArchitecture"]?.ToString()?.Trim() ?? "";
+                    report.CurrentOs = $"{caption} ({version} {arch})".Trim();
+                    if (arch.Contains("64", StringComparison.OrdinalIgnoreCase))
+                    {
+                        report.Is64BitArchitecture = true;
+                    }
+                    break;
                 }
-                break;
             }
         }
         catch
@@ -86,15 +90,19 @@ public class HardwareScannerService
         try
         {
             using var searcher = new ManagementObjectSearcher("SELECT Name, NumberOfCores, NumberOfLogicalProcessors, MaxClockSpeed, AddressWidth FROM Win32_Processor");
-            foreach (ManagementObject obj in searcher.Get())
+            using var results = searcher.Get();
+            foreach (ManagementBaseObject obj in results)
             {
-                report.CpuName = obj["Name"]?.ToString()?.Trim() ?? "Unknown CPU";
-                report.CpuCores += Convert.ToInt32(obj["NumberOfCores"] ?? 0);
-                report.CpuLogicalProcessors += Convert.ToInt32(obj["NumberOfLogicalProcessors"] ?? 0);
-                var clock = Convert.ToInt32(obj["MaxClockSpeed"] ?? 0);
-                if (clock > report.CpuMaxClockMhz) report.CpuMaxClockMhz = clock;
-                var width = Convert.ToInt32(obj["AddressWidth"] ?? 64);
-                if (width >= 64) report.Is64BitArchitecture = true;
+                using (obj)
+                {
+                    report.CpuName = obj["Name"]?.ToString()?.Trim() ?? "Unknown CPU";
+                    report.CpuCores += Convert.ToInt32(obj["NumberOfCores"] ?? 0);
+                    report.CpuLogicalProcessors += Convert.ToInt32(obj["NumberOfLogicalProcessors"] ?? 0);
+                    var clock = Convert.ToInt32(obj["MaxClockSpeed"] ?? 0);
+                    if (clock > report.CpuMaxClockMhz) report.CpuMaxClockMhz = clock;
+                    var width = Convert.ToInt32(obj["AddressWidth"] ?? 64);
+                    if (width >= 64) report.Is64BitArchitecture = true;
+                }
             }
         }
         catch
@@ -147,13 +155,17 @@ public class HardwareScannerService
         try
         {
             using var searcher = new ManagementObjectSearcher("SELECT TotalVisibleMemorySize, FreePhysicalMemory FROM Win32_OperatingSystem");
-            foreach (ManagementObject obj in searcher.Get())
+            using var results = searcher.Get();
+            foreach (ManagementBaseObject obj in results)
             {
-                var totalKb = Convert.ToDouble(obj["TotalVisibleMemorySize"] ?? 0);
-                var freeKb = Convert.ToDouble(obj["FreePhysicalMemory"] ?? 0);
-                report.TotalRamGb = Math.Round(totalKb / (1024.0 * 1024.0), 2);
-                report.AvailableRamGb = Math.Round(freeKb / (1024.0 * 1024.0), 2);
-                break;
+                using (obj)
+                {
+                    var totalKb = Convert.ToDouble(obj["TotalVisibleMemorySize"] ?? 0);
+                    var freeKb = Convert.ToDouble(obj["FreePhysicalMemory"] ?? 0);
+                    report.TotalRamGb = Math.Round(totalKb / (1024.0 * 1024.0), 2);
+                    report.AvailableRamGb = Math.Round(freeKb / (1024.0 * 1024.0), 2);
+                    break;
+                }
             }
         }
         catch
@@ -167,12 +179,16 @@ public class HardwareScannerService
         try
         {
             using var searcher = new ManagementObjectSearcher("SELECT Name FROM Win32_VideoController");
-            foreach (ManagementObject obj in searcher.Get())
+            using var results = searcher.Get();
+            foreach (ManagementBaseObject obj in results)
             {
-                var name = obj["Name"]?.ToString()?.Trim();
-                if (!string.IsNullOrWhiteSpace(name))
+                using (obj)
                 {
-                    report.Gpus.Add(name);
+                    var name = obj["Name"]?.ToString()?.Trim();
+                    if (!string.IsNullOrWhiteSpace(name))
+                    {
+                        report.Gpus.Add(name);
+                    }
                 }
             }
         }
@@ -254,24 +270,28 @@ public class HardwareScannerService
             var scope = new ManagementScope(@"\\.\root\CIMV2\Security\MicrosoftTpm");
             scope.Connect();
             using var searcher = new ManagementObjectSearcher(scope, new ObjectQuery("SELECT SpecVersion, IsEnabled_InitialValue, IsActivated_InitialValue FROM Win32_Tpm"));
-            foreach (ManagementObject obj in searcher.Get())
+            using var results = searcher.Get();
+            foreach (ManagementBaseObject obj in results)
             {
-                report.TpmPresent = true;
-                report.TpmEnabled = Convert.ToBoolean(obj["IsEnabled_InitialValue"] ?? true);
-                var spec = obj["SpecVersion"]?.ToString() ?? "";
-                if (spec.StartsWith("2.0", StringComparison.OrdinalIgnoreCase))
+                using (obj)
                 {
-                    report.TpmVersion = "2.0";
+                    report.TpmPresent = true;
+                    report.TpmEnabled = Convert.ToBoolean(obj["IsEnabled_InitialValue"] ?? true);
+                    var spec = obj["SpecVersion"]?.ToString() ?? "";
+                    if (spec.StartsWith("2.0", StringComparison.OrdinalIgnoreCase))
+                    {
+                        report.TpmVersion = "2.0";
+                    }
+                    else if (spec.StartsWith("1.2", StringComparison.OrdinalIgnoreCase))
+                    {
+                        report.TpmVersion = "1.2";
+                    }
+                    else if (!string.IsNullOrWhiteSpace(spec))
+                    {
+                        report.TpmVersion = spec.Split(',')[0].Trim();
+                    }
+                    break;
                 }
-                else if (spec.StartsWith("1.2", StringComparison.OrdinalIgnoreCase))
-                {
-                    report.TpmVersion = "1.2";
-                }
-                else if (!string.IsNullOrWhiteSpace(spec))
-                {
-                    report.TpmVersion = spec.Split(',')[0].Trim();
-                }
-                break;
             }
         }
         catch
@@ -297,13 +317,17 @@ public class HardwareScannerService
             try
             {
                 using var pnp = new ManagementObjectSearcher("SELECT Name FROM Win32_PnPEntity WHERE Name LIKE '%Trusted Platform Module%'");
-                foreach (ManagementObject obj in pnp.Get())
+                using var pnpResults = pnp.Get();
+                foreach (ManagementBaseObject obj in pnpResults)
                 {
-                    var name = obj["Name"]?.ToString() ?? "";
-                    report.TpmPresent = true;
-                    report.TpmEnabled = true;
-                    report.TpmVersion = name.Contains("2.0") ? "2.0" : (name.Contains("1.2") ? "1.2" : "Present");
-                    break;
+                    using (obj)
+                    {
+                        var name = obj["Name"]?.ToString() ?? "";
+                        report.TpmPresent = true;
+                        report.TpmEnabled = true;
+                        report.TpmVersion = name.Contains("2.0") ? "2.0" : (name.Contains("1.2") ? "1.2" : "Present");
+                        break;
+                    }
                 }
             }
             catch
@@ -324,60 +348,68 @@ public class HardwareScannerService
             storageScope.Connect();
 
             using var physSearcher = new ManagementObjectSearcher(storageScope, new ObjectQuery("SELECT DeviceId, MediaType, BusType FROM MSFT_PhysicalDisk"));
-            foreach (ManagementObject obj in physSearcher.Get())
+            using (var physResults = physSearcher.Get())
+            foreach (ManagementBaseObject obj in physResults)
             {
-                if (!int.TryParse(obj["DeviceId"]?.ToString(), out int id)) continue;
-                var mediaCode = Convert.ToUInt16(obj["MediaType"] ?? 0);
-                var busCode = Convert.ToUInt16(obj["BusType"] ?? 0);
+                using (obj)
+                {
+                    if (!int.TryParse(obj["DeviceId"]?.ToString(), out int id)) continue;
+                    var mediaCode = Convert.ToUInt16(obj["MediaType"] ?? 0);
+                    var busCode = Convert.ToUInt16(obj["BusType"] ?? 0);
 
-                var mediaStr = mediaCode switch
-                {
-                    3 => "HDD",
-                    4 => "SSD",
-                    5 => "SCM",
-                    _ => "Unknown"
-                };
-                var busStr = busCode switch
-                {
-                    7 => "USB",
-                    11 => "SATA",
-                    17 => "NVMe",
-                    _ => $"Bus({busCode})"
-                };
-                if (busStr == "NVMe" && mediaStr == "Unknown") mediaStr = "SSD";
-                mediaTypesByNumber[id] = (mediaStr, busStr);
+                    var mediaStr = mediaCode switch
+                    {
+                        3 => "HDD",
+                        4 => "SSD",
+                        5 => "SCM",
+                        _ => "Unknown"
+                    };
+                    var busStr = busCode switch
+                    {
+                        7 => "USB",
+                        11 => "SATA",
+                        17 => "NVMe",
+                        _ => $"Bus({busCode})"
+                    };
+                    if (busStr == "NVMe" && mediaStr == "Unknown") mediaStr = "SSD";
+                    mediaTypesByNumber[id] = (mediaStr, busStr);
+                }
             }
 
             using var diskSearcher = new ManagementObjectSearcher(storageScope, new ObjectQuery("SELECT Number, FriendlyName, Size, PartitionStyle, IsBoot, IsSystem, BusType FROM MSFT_Disk"));
-            foreach (ManagementObject obj in diskSearcher.Get())
+            using (var diskResults = diskSearcher.Get())
+            foreach (ManagementBaseObject obj in diskResults)
             {
-                var busCode = Convert.ToUInt16(obj["BusType"] ?? 0);
-                if (busCode == 7) continue; // Skip USB removable disks when evaluating internal target OS storage
-
-                var num = Convert.ToInt32(obj["Number"] ?? 0);
-                var sizeBytes = Convert.ToDouble(obj["Size"] ?? 0);
-                var partCode = Convert.ToUInt16(obj["PartitionStyle"] ?? 0);
-                var partStyle = partCode switch
+                using (obj)
                 {
-                    1 => "MBR",
-                    2 => "GPT",
-                    _ => "RAW"
-                };
+                    var busCode = Convert.ToUInt16(obj["BusType"] ?? 0);
+                    if (busCode == 7) continue; // Skip USB removable disks when evaluating internal target OS storage
 
-                var (mediaType, busType) = mediaTypesByNumber.TryGetValue(num, out var m)
-                    ? m
-                    : ("Unknown", busCode == 17 ? "NVMe" : "Internal");
+                    var num = Convert.ToInt32(obj["Number"] ?? 0);
+                    var sizeBytes = Convert.ToDouble(obj["Size"] ?? 0);
+                    var partCode = Convert.ToUInt16(obj["PartitionStyle"] ?? 0);
+                    var partStyle = partCode switch
+                    {
+                        1 => "MBR",
+                        2 => "GPT",
+                        _ => "RAW"
+                    };
 
-                report.Disks.Add(new DiskInfo
-                {
-                    DiskNumber = num,
-                    Model = obj["FriendlyName"]?.ToString()?.Trim() ?? $"Disk {num}",
-                    SizeGb = Math.Round(sizeBytes / (1024.0 * 1024.0 * 1024.0), 1),
-                    MediaType = mediaType,
-                    BusType = busType,
-                    PartitionStyle = partStyle,
-                    IsSystemDisk = Convert.ToBoolean(obj["IsBoot"] ?? false) || Convert.ToBoolean(obj["IsSystem"] ?? false)
-                });
+                    var (mediaType, busType) = mediaTypesByNumber.TryGetValue(num, out var m)
+                        ? m
+                        : ("Unknown", busCode == 17 ? "NVMe" : "Internal");
+
+                    report.Disks.Add(new DiskInfo
+                    {
+                        DiskNumber = num,
+                        Model = obj["FriendlyName"]?.ToString()?.Trim() ?? $"Disk {num}",
+                        SizeGb = Math.Round(sizeBytes / (1024.0 * 1024.0 * 1024.0), 1),
+                        MediaType = mediaType,
+                        BusType = busType,
+                        PartitionStyle = partStyle,
+                        IsSystemDisk = Convert.ToBoolean(obj["IsBoot"] ?? false) || Convert.ToBoolean(obj["IsSystem"] ?? false)
+                    });
+                }
             }
         }
         catch
@@ -386,20 +418,24 @@ public class HardwareScannerService
             try
             {
                 using var searcher = new ManagementObjectSearcher("SELECT Index, Model, Size, InterfaceType FROM Win32_DiskDrive");
-                foreach (ManagementObject obj in searcher.Get())
+                using var results = searcher.Get();
+                foreach (ManagementBaseObject obj in results)
                 {
-                    var iface = obj["InterfaceType"]?.ToString() ?? "";
-                    if (iface.Equals("USB", StringComparison.OrdinalIgnoreCase)) continue;
-                    var sizeBytes = Convert.ToDouble(obj["Size"] ?? 0);
-                    report.Disks.Add(new DiskInfo
+                    using (obj)
                     {
-                        DiskNumber = Convert.ToInt32(obj["Index"] ?? 0),
-                        Model = obj["Model"]?.ToString()?.Trim() ?? "Disk",
-                        SizeGb = Math.Round(sizeBytes / (1024.0 * 1024.0 * 1024.0), 1),
-                        MediaType = "Unknown",
-                        BusType = iface,
-                        PartitionStyle = "Unknown"
-                    });
+                        var iface = obj["InterfaceType"]?.ToString() ?? "";
+                        if (iface.Equals("USB", StringComparison.OrdinalIgnoreCase)) continue;
+                        var sizeBytes = Convert.ToDouble(obj["Size"] ?? 0);
+                        report.Disks.Add(new DiskInfo
+                        {
+                            DiskNumber = Convert.ToInt32(obj["Index"] ?? 0),
+                            Model = obj["Model"]?.ToString()?.Trim() ?? "Disk",
+                            SizeGb = Math.Round(sizeBytes / (1024.0 * 1024.0 * 1024.0), 1),
+                            MediaType = "Unknown",
+                            BusType = iface,
+                            PartitionStyle = "Unknown"
+                        });
+                    }
                 }
             }
             catch
@@ -450,17 +486,21 @@ public class HardwareScannerService
         try
         {
             using var searcher = new ManagementObjectSearcher("SELECT Name, PNPDeviceID, NetEnabled, Status FROM Win32_NetworkAdapter WHERE PhysicalAdapter = True");
-            foreach (ManagementObject obj in searcher.Get())
+            using var results = searcher.Get();
+            foreach (ManagementBaseObject obj in results)
             {
-                var name = obj["Name"]?.ToString()?.Trim();
-                if (string.IsNullOrWhiteSpace(name)) continue;
-                report.NetworkAdapters.Add(new NetworkAdapterHardware
+                using (obj)
                 {
-                    Name = name,
-                    PnpDeviceId = obj["PNPDeviceID"]?.ToString() ?? "",
-                    IsEnabled = Convert.ToBoolean(obj["NetEnabled"] ?? false),
-                    Status = obj["Status"]?.ToString() ?? "Unknown"
-                });
+                    var name = obj["Name"]?.ToString()?.Trim();
+                    if (string.IsNullOrWhiteSpace(name)) continue;
+                    report.NetworkAdapters.Add(new NetworkAdapterHardware
+                    {
+                        Name = name,
+                        PnpDeviceId = obj["PNPDeviceID"]?.ToString() ?? "",
+                        IsEnabled = Convert.ToBoolean(obj["NetEnabled"] ?? false),
+                        Status = obj["Status"]?.ToString() ?? "Unknown"
+                    });
+                }
             }
         }
         catch

@@ -5,64 +5,78 @@
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
-            <RowDefinition Height="*"/>
-            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*" MinHeight="150"/>
+            <RowDefinition Height="10"/>
+            <RowDefinition Height="132" MinHeight="84" MaxHeight="440"/>
         </Grid.RowDefinitions>
 
-        <!-- Header -->
-        <StackPanel Grid.Row="0" Margin="0,0,0,14">
-            <TextBlock Text="Thiết Lập USB Boot &amp; Quản Lý Đa ISO (Ventoy)" FontSize="22" FontWeight="Bold" Foreground="White"/>
-            <TextBlock Text="Cài đặt Ventoy (UEFI + Legacy), khởi tạo thư mục công cụ và chép nhiều file ISO Windows (10/11/LTSC) &amp; Linux kèm tự động kích hoạt Post-Install."
-                       FontSize="13" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,5,0,0" TextWrapping="Wrap"/>
-        </StackPanel>
+        <!-- Page Header -->
+        <Grid Grid.Row="0" Margin="0,0,0,12">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+            <Border Grid.Column="0" Style="{StaticResource PageHeaderIconBoxStyle}">
+                <TextBlock Text="&#xE88E;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets, Segoe UI Symbol" FontSize="19" Foreground="{StaticResource AccentCyanBrush}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+            </Border>
+            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                <TextBlock Text="Thiết Lập USB Boot &amp; Quản Lý Đa ISO (Ventoy)" FontSize="20" FontWeight="Bold" Foreground="{StaticResource TextPrimaryBrush}" TextWrapping="Wrap"/>
+                <TextBlock Text="Cài đặt Ventoy (UEFI + Legacy + Secure Boot), khởi tạo cấu trúc công cụ và nạp nhiều ISO Windows / Linux kèm tự động kích hoạt Post-Install."
+                           FontSize="12.5" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,3,0,0" TextWrapping="Wrap"/>
+            </StackPanel>
+        </Grid>
 
-        <!-- USB Drive Selection Card -->
+        <!-- USB Drive Selection & Workflow Card -->
         <Border Grid.Row="1" Style="{StaticResource CardBorderStyle}">
             <StackPanel>
                 <Grid>
                     <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="125"/>
                         <ColumnDefinition Width="*"/>
                         <ColumnDefinition Width="Auto"/>
                         <ColumnDefinition Width="Auto"/>
                     </Grid.ColumnDefinitions>
-                    <TextBlock Text="Ổ USB đích:" VerticalAlignment="Center" Margin="0,0,12,0" FontWeight="SemiBold"/>
+                    <TextBlock Text="Ổ USB đích:" VerticalAlignment="Center" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}"/>
                     <ComboBox Grid.Column="1" ItemsSource="{Binding UsbDrives}" SelectedItem="{Binding SelectedUsb}"
-                              DisplayMemberPath="DisplayName" Height="34" Margin="0,0,10,0"/>
+                              DisplayMemberPath="DisplayName" Height="34" Margin="0,0,8,0"/>
                     <Button Grid.Column="2" Content="Quét lại USB" Command="{Binding RefreshUsbCommand}" Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,8,0"/>
                     <Button Grid.Column="3" Content="Chọn thư mục..." Command="{Binding BrowseStagingFolderCommand}" Style="{StaticResource SecondaryButtonStyle}"/>
                 </Grid>
 
                 <Grid Margin="0,10,0,0">
                     <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="125"/>
                         <ColumnDefinition Width="*"/>
                         <ColumnDefinition Width="Auto"/>
                     </Grid.ColumnDefinitions>
-                    <TextBlock Text="Đường dẫn làm việc:" VerticalAlignment="Center" Margin="0,0,10,0" Foreground="{StaticResource TextSecondaryBrush}"/>
+                    <TextBlock Text="Đường dẫn gốc:" VerticalAlignment="Center" Foreground="{StaticResource TextSecondaryBrush}"/>
                     <TextBox Grid.Column="1" Text="{Binding TargetRootPath, UpdateSourceTrigger=PropertyChanged}"
-                             Tag="Đường dẫn ổ USB hoặc thư mục staging..." Margin="0,0,10,0"/>
+                             Tag="Đường dẫn ổ USB hoặc thư mục staging (vd: E:\)..." Margin="0,0,8,0"/>
                     <Button Grid.Column="2" Content="Mở thư mục" Command="{Binding OpenUsbFolderCommand}" Style="{StaticResource SecondaryButtonStyle}"/>
                 </Grid>
 
-                <WrapPanel Margin="0,12,0,0">
-                    <Button Content="1. Cài Ventoy lên USB (Format)" Command="{Binding InstallVentoyCommand}" Style="{StaticResource DangerButtonStyle}" Margin="0,0,10,6"/>
-                    <Button Content="2. Khởi tạo cấu trúc USB Toolkit" Command="{Binding InitializeUsbCommand}" Style="{StaticResource PrimaryButtonStyle}" Margin="0,0,10,6"/>
-                    <Button Content="3. Thêm nhiều file ISO..." Command="{Binding ImportIsoCommand}" Style="{StaticResource SuccessButtonStyle}" Margin="0,0,10,6"/>
-                    <Button Content="Tải ISO chính hãng..." Command="{Binding OpenOfficialIsoDownloaderCommand}" Style="{StaticResource PrimaryButtonStyle}" Margin="0,0,10,6"/>
-                    <Button Content="Xóa ISO đã chọn" Command="{Binding RemoveSelectedIsoCommand}" Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,10,6"/>
-                    <Button Content="Cập nhật ventoy.json" Command="{Binding RegenerateVentoyConfigCommand}" Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,10,6"/>
+                <Border Height="1" Background="{StaticResource BorderHairlineBrush}" Margin="0,12,0,12"/>
+
+                <WrapPanel>
+                    <Button Content="1. Cài Ventoy (Format)" Command="{Binding InstallVentoyCommand}" Style="{StaticResource DangerButtonStyle}" Margin="0,0,8,6"/>
+                    <Button Content="2. Khởi tạo cấu trúc USB" Command="{Binding InitializeUsbCommand}" Style="{StaticResource PrimaryButtonStyle}" Margin="0,0,8,6"/>
+                    <Button Content="3. Thêm nhiều file ISO..." Command="{Binding ImportIsoCommand}" Style="{StaticResource SuccessButtonStyle}" Margin="0,0,14,6"/>
+                    <Button Content="Tải ISO chính hãng" Command="{Binding OpenOfficialIsoDownloaderCommand}" Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,8,6"/>
+                    <Button Content="Xóa ISO đã chọn" Command="{Binding RemoveSelectedIsoCommand}" Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,8,6"/>
+                    <Button Content="Cập nhật ventoy.json" Command="{Binding RegenerateVentoyConfigCommand}" Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,0,6"/>
                 </WrapPanel>
 
                 <WrapPanel Margin="0,6,0,0">
-                    <CheckBox Content="Tự động chèn Hook Post-Install vào ISO Windows (cài Driver &amp; Phần mềm sau khi cài xong)" IsChecked="{Binding EnablePostInstallHook}" Margin="0,0,22,0"/>
-                    <CheckBox Content="Tính mã băm SHA-256 khi chép ISO" IsChecked="{Binding ComputeIsoSha256}"/>
+                    <CheckBox IsChecked="{Binding EnablePostInstallHook}" Margin="0,0,20,4">
+                        <TextBlock Text="Tự động chèn Hook Post-Install vào ISO Windows (cài Driver &amp; Phần mềm sau khi cài xong)" TextWrapping="Wrap"/>
+                    </CheckBox>
+                    <CheckBox Content="Tính mã băm SHA-256 khi chép ISO" IsChecked="{Binding ComputeIsoSha256}" Margin="0,0,0,4"/>
                 </WrapPanel>
             </StackPanel>
         </Border>
 
         <!-- ISO List & Ventoy JSON Preview -->
-        <Grid Grid.Row="2" Margin="0,0,0,12">
+        <Grid Grid.Row="2" Margin="0">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="1.5*"/>
                 <ColumnDefinition Width="12"/>
@@ -71,13 +85,63 @@
 
             <Border Grid.Column="0" Style="{StaticResource CardBorderStyle}" Margin="0">
                 <DockPanel>
-                    <TextBlock DockPanel.Dock="Top" Text="Danh sách file ISO trên USB" FontSize="14.5" FontWeight="SemiBold" Margin="0,0,0,10"/>
-                    <DataGrid ItemsSource="{Binding IsoFiles}" SelectedItem="{Binding SelectedIso}" IsReadOnly="True">
+                    <DockPanel DockPanel.Dock="Top" Margin="0,0,0,10">
+                        <TextBlock Text="Danh sách file ISO trên USB" Style="{StaticResource SectionTitleStyle}" Margin="0"/>
+                        <Border DockPanel.Dock="Right" Background="{StaticResource TintBlueBg}" BorderBrush="{StaticResource TintBlueBorder}" BorderThickness="1" CornerRadius="5" Padding="8,2" HorizontalAlignment="Right">
+                            <TextBlock Text="/ISO/*" FontFamily="Cascadia Code, Consolas" FontSize="11" Foreground="{StaticResource TintBlueText}"/>
+                        </Border>
+                    </DockPanel>
+                    <DataGrid ItemsSource="{Binding IsoFiles}" SelectedItem="{Binding SelectedIso}" IsReadOnly="True" ScrollViewer.HorizontalScrollBarVisibility="Auto">
                         <DataGrid.Columns>
-                            <DataGridTextColumn Header="Tên file ISO" Binding="{Binding FileName}" Width="*" IsReadOnly="True" ElementStyle="{StaticResource DataGridCellTextStyle}"/>
-                            <DataGridTextColumn Header="Phân loại" Binding="{Binding Category}" Width="88" IsReadOnly="True" ElementStyle="{StaticResource DataGridCellTextStyle}"/>
-                            <DataGridTextColumn Header="Dung lượng" Binding="{Binding SizeFormatted}" Width="92" IsReadOnly="True" ElementStyle="{StaticResource DataGridCellTextStyle}"/>
-                            <DataGridTemplateColumn Header="AutoUnattend" Width="102">
+                            <DataGridTextColumn Header="Tên file ISO" Binding="{Binding FileName}" Width="*" MinWidth="140" IsReadOnly="True" ElementStyle="{StaticResource DataGridCellTextStyle}"/>
+                            <DataGridTemplateColumn Header="Phân loại" Width="92">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <Border CornerRadius="6" Padding="8,2" BorderThickness="1" HorizontalAlignment="Left" VerticalAlignment="Center">
+                                            <Border.Style>
+                                                <Style TargetType="Border">
+                                                    <Setter Property="Background" Value="{StaticResource TintBlueBg}"/>
+                                                    <Setter Property="BorderBrush" Value="{StaticResource TintBlueBorder}"/>
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding Category}" Value="Linux">
+                                                            <Setter Property="Background" Value="{StaticResource TintGreenBg}"/>
+                                                            <Setter Property="BorderBrush" Value="{StaticResource TintGreenBorder}"/>
+                                                        </DataTrigger>
+                                                        <DataTrigger Binding="{Binding Category}" Value="Rescue">
+                                                            <Setter Property="Background" Value="{StaticResource TintAmberBg}"/>
+                                                            <Setter Property="BorderBrush" Value="{StaticResource TintAmberBorder}"/>
+                                                        </DataTrigger>
+                                                        <DataTrigger Binding="{Binding Category}" Value="Other">
+                                                            <Setter Property="Background" Value="{StaticResource TintNeutralBg}"/>
+                                                            <Setter Property="BorderBrush" Value="{StaticResource TintNeutralBorder}"/>
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </Border.Style>
+                                            <TextBlock Text="{Binding Category}" FontSize="11" FontWeight="SemiBold">
+                                                <TextBlock.Style>
+                                                    <Style TargetType="TextBlock">
+                                                        <Setter Property="Foreground" Value="{StaticResource TintBlueText}"/>
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding Category}" Value="Linux">
+                                                                <Setter Property="Foreground" Value="{StaticResource TintGreenText}"/>
+                                                            </DataTrigger>
+                                                            <DataTrigger Binding="{Binding Category}" Value="Rescue">
+                                                                <Setter Property="Foreground" Value="{StaticResource TintAmberText}"/>
+                                                            </DataTrigger>
+                                                            <DataTrigger Binding="{Binding Category}" Value="Other">
+                                                                <Setter Property="Foreground" Value="{StaticResource TintNeutralText}"/>
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </TextBlock.Style>
+                                            </TextBlock>
+                                        </Border>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                            <DataGridTextColumn Header="Dung lượng" Binding="{Binding SizeFormatted}" Width="88" IsReadOnly="True" ElementStyle="{StaticResource DataGridCellTextStyle}"/>
+                            <DataGridTemplateColumn Header="AutoUnattend" Width="98">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
                                         <CheckBox Style="{StaticResource GridCheckBoxStyle}"
@@ -85,7 +149,7 @@
                                     </DataTemplate>
                                 </DataGridTemplateColumn.CellTemplate>
                             </DataGridTemplateColumn>
-                            <DataGridTemplateColumn Header="Bypass W11" Width="92">
+                            <DataGridTemplateColumn Header="Bypass W11" Width="88">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
                                         <CheckBox Style="{StaticResource GridCheckBoxStyle}"
@@ -100,24 +164,36 @@
 
             <Border Grid.Column="2" Style="{StaticResource CardBorderStyle}" Margin="0">
                 <DockPanel>
-                    <TextBlock DockPanel.Dock="Top" Text="Xem trước ventoy/ventoy.json" FontSize="14.5" FontWeight="SemiBold" Margin="0,0,0,10"/>
-                    <TextBox Text="{Binding VentoyJsonPreview, Mode=OneWay}" IsReadOnly="True"
-                             VerticalContentAlignment="Top" Padding="10,8"
-                             FontFamily="Consolas" FontSize="11.5" AcceptsReturn="True"
-                             VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"/>
+                    <DockPanel DockPanel.Dock="Top" Margin="0,0,0,10">
+                        <TextBlock Text="Xem trước ventoy/ventoy.json" Style="{StaticResource SectionTitleStyle}" Margin="0"/>
+                        <Border DockPanel.Dock="Right" Background="{StaticResource TintNeutralBg}" BorderBrush="{StaticResource TintNeutralBorder}" BorderThickness="1" CornerRadius="5" Padding="7,2" HorizontalAlignment="Right">
+                            <TextBlock Text="JSON" FontFamily="Cascadia Code, Consolas" FontSize="10.5" FontWeight="SemiBold" Foreground="{StaticResource TintNeutralText}"/>
+                        </Border>
+                    </DockPanel>
+                    <TextBox Text="{Binding VentoyJsonPreview, Mode=OneWay}"
+                             Style="{StaticResource TerminalTextBoxStyle}"
+                             AcceptsReturn="True"
+                             TextWrapping="NoWrap"
+                             HorizontalScrollBarVisibility="Auto"/>
                 </DockPanel>
             </Border>
         </Grid>
 
+        <!-- VS Code-style Resizable Splitter -->
+        <GridSplitter Grid.Row="3" Style="{StaticResource HorizontalTerminalSplitterStyle}"/>
+
         <!-- Progress & Log -->
-        <Border Grid.Row="3" Style="{StaticResource CardBorderStyle}" Margin="0">
-            <StackPanel>
-                <TextBlock Text="{Binding StatusMessage}" FontSize="12.5" Foreground="#93C5FD" Margin="0,0,0,7"/>
-                <ProgressBar Value="{Binding ProgressValue}" Maximum="100" Margin="0,0,0,9"/>
-                <TextBox Text="{Binding LogOutput, Mode=OneWay}" IsReadOnly="True" Height="74"
-                         VerticalContentAlignment="Top" Padding="10,8"
-                         FontFamily="Consolas" FontSize="11.5" VerticalScrollBarVisibility="Auto"/>
-            </StackPanel>
+        <Border Grid.Row="4" Style="{StaticResource CardBorderStyle}" Margin="0" Padding="14,10">
+            <DockPanel LastChildFill="True">
+                <StackPanel DockPanel.Dock="Top">
+                    <DockPanel Margin="0,0,0,6">
+                        <TextBlock DockPanel.Dock="Right" Text="{Binding ProgressValue, StringFormat={}{0:F0}%}" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource TextSecondaryBrush}" Margin="10,0,0,0"/>
+                        <TextBlock Text="{Binding StatusMessage}" FontSize="12.5" Foreground="{StaticResource AccentCyanBrush}" TextTrimming="CharacterEllipsis"/>
+                    </DockPanel>
+                    <ProgressBar Value="{Binding ProgressValue}" Maximum="100" Margin="0,0,0,7"/>
+                </StackPanel>
+                <TextBox Text="{Binding LogOutput, Mode=OneWay}" Style="{StaticResource TerminalTextBoxStyle}"/>
+            </DockPanel>
         </Border>
     </Grid>
 </UserControl>

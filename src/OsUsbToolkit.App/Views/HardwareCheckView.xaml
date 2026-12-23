@@ -9,26 +9,40 @@
             <RowDefinition Height="*"/>
         </Grid.RowDefinitions>
 
-        <!-- Header -->
-        <DockPanel Grid.Row="0" Margin="0,0,0,14">
-            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+        <!-- Page Header -->
+        <Grid Grid.Row="0" Margin="0,0,0,12">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+            <Border Grid.Column="0" Style="{StaticResource PageHeaderIconBoxStyle}">
+                <TextBlock Text="&#xE9D9;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets, Segoe UI Symbol" FontSize="19" Foreground="{StaticResource AccentCyanBrush}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+            </Border>
+            <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,12,0">
+                <TextBlock Text="Kiểm Tra Cấu Hình &amp; Gợi Ý Hệ Điều Hành Phù Hợp" FontSize="20" FontWeight="Bold" Foreground="{StaticResource TextPrimaryBrush}" TextWrapping="Wrap"/>
+                <TextBlock Text="Đánh giá tự động CPU, RAM, SSD/HDD, chuẩn ổ GPT/MBR, UEFI/Legacy, TPM 2.0 và Secure Boot cho Windows 11, Win 11 LTSC, Windows 10 &amp; Linux."
+                           FontSize="12.5" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,3,0,0" TextWrapping="Wrap"/>
+            </StackPanel>
+            <WrapPanel Grid.Column="2" VerticalAlignment="Center">
                 <Button Content="Quét lại phần cứng" Command="{Binding RescanCommand}" Style="{StaticResource PrimaryButtonStyle}" Margin="0,0,8,0"/>
                 <Button Content="Khởi động vào UEFI/BIOS" Command="{Binding RebootToUefiCommand}" Style="{StaticResource SecondaryButtonStyle}"/>
-            </StackPanel>
-            <StackPanel>
-                <TextBlock Text="Kiểm Tra Cấu Hình &amp; Gợi Ý Hệ Điều Hành Phù Hợp" FontSize="22" FontWeight="Bold" Foreground="White"/>
-                <TextBlock Text="Đánh giá tự động CPU, RAM, SSD/HDD, chuẩn ổ GPT/MBR, UEFI/Legacy, TPM 2.0 và Secure Boot cho Windows 11, Win 11 LTSC, Windows 10 &amp; Linux."
-                           FontSize="13" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,5,0,0"/>
-            </StackPanel>
-        </DockPanel>
+            </WrapPanel>
+        </Grid>
 
-        <!-- Hardware Summary Cards -->
+        <!-- Hardware KPI Stat Cards -->
         <UniformGrid Grid.Row="1" Columns="4" Margin="0,0,0,12">
-            <Border Style="{StaticResource CardBorderStyle}" Margin="0,0,10,0">
+            <!-- CPU Card -->
+            <Border Style="{StaticResource StatCardStyle}" Margin="0,0,10,0">
                 <StackPanel>
-                    <TextBlock Text="BỘ VI XỬ LÝ (CPU)" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource TextSecondaryBrush}"/>
-                    <TextBlock Text="{Binding Report.CpuName}" FontSize="13.5" FontWeight="Bold" TextWrapping="Wrap" Margin="0,6,0,3"/>
-                    <TextBlock Foreground="#38BDF8" FontSize="12">
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <Border Width="24" Height="24" CornerRadius="6" Background="{StaticResource TintBlueBg}" BorderBrush="{StaticResource TintBlueBorder}" BorderThickness="1" Margin="0,0,8,0">
+                            <TextBlock Text="&#xE950;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets, Segoe UI Symbol" FontSize="12" Foreground="{StaticResource AccentCyanBrush}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <TextBlock Text="BỘ VI XỬ LÝ (CPU)" FontSize="10.5" FontWeight="SemiBold" Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center"/>
+                    </StackPanel>
+                    <TextBlock Text="{Binding Report.CpuName}" FontSize="13" FontWeight="Bold" Foreground="{StaticResource TextPrimaryBrush}" TextWrapping="Wrap" Margin="0,8,0,4"/>
+                    <TextBlock Foreground="{StaticResource AccentCyanBrush}" FontSize="12" FontWeight="SemiBold">
                         <Run Text="{Binding Report.CpuCores}"/>
                         <Run Text=" nhân / "/>
                         <Run Text="{Binding Report.CpuLogicalProcessors}"/>
@@ -37,14 +51,20 @@
                 </StackPanel>
             </Border>
 
-            <Border Style="{StaticResource CardBorderStyle}" Margin="0,0,10,0">
+            <!-- RAM Card -->
+            <Border Style="{StaticResource StatCardStyle}" Margin="0,0,10,0">
                 <StackPanel>
-                    <TextBlock Text="BỘ NHỚ RAM" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource TextSecondaryBrush}"/>
-                    <TextBlock FontSize="19" FontWeight="Bold" Margin="0,6,0,3">
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <Border Width="24" Height="24" CornerRadius="6" Background="{StaticResource TintGreenBg}" BorderBrush="{StaticResource TintGreenBorder}" BorderThickness="1" Margin="0,0,8,0">
+                            <TextBlock Text="&#xE964;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets, Segoe UI Symbol" FontSize="12" Foreground="{StaticResource TintGreenText}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <TextBlock Text="BỘ NHỚ RAM" FontSize="10.5" FontWeight="SemiBold" Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center"/>
+                    </StackPanel>
+                    <TextBlock FontSize="20" FontWeight="Bold" Foreground="{StaticResource TextPrimaryBrush}" Margin="0,6,0,3">
                         <Run Text="{Binding Report.TotalRamGb, StringFormat={}{0:F1}}"/>
-                        <Run Text=" GB"/>
+                        <Run Text=" GB" FontSize="13" Foreground="{StaticResource TextSecondaryBrush}"/>
                     </TextBlock>
-                    <TextBlock Foreground="#34D399" FontSize="12">
+                    <TextBlock Foreground="{StaticResource TintGreenText}" FontSize="12">
                         <Run Text="Khả dụng: "/>
                         <Run Text="{Binding Report.AvailableRamGb, StringFormat={}{0:F1}}"/>
                         <Run Text=" GB"/>
@@ -52,26 +72,51 @@
                 </StackPanel>
             </Border>
 
-            <Border Style="{StaticResource CardBorderStyle}" Margin="0,0,10,0">
+            <!-- Boot & Security Card -->
+            <Border Style="{StaticResource StatCardStyle}" Margin="0,0,10,0">
                 <StackPanel>
-                    <TextBlock Text="BOOT &amp; BẢO MẬT" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource TextSecondaryBrush}"/>
-                    <TextBlock Text="{Binding FirmwareSummary}" FontSize="13" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,6,0,3"/>
-                    <TextBlock Text="{Binding Report.CurrentOs}" FontSize="11.5" Foreground="{StaticResource TextSecondaryBrush}" TextTrimming="CharacterEllipsis"/>
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <Border Width="24" Height="24" CornerRadius="6" Background="{StaticResource TintBlueBg}" BorderBrush="{StaticResource TintBlueBorder}" BorderThickness="1" Margin="0,0,8,0">
+                            <TextBlock Text="&#xE72E;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets, Segoe UI Symbol" FontSize="12" Foreground="{StaticResource TintBlueText}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <TextBlock Text="BOOT &amp; BẢO MẬT" FontSize="10.5" FontWeight="SemiBold" Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center"/>
+                    </StackPanel>
+                    <TextBlock Text="{Binding FirmwareSummary}" FontSize="12.5" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" TextWrapping="Wrap" Margin="0,8,0,4"/>
+                    <TextBlock Text="{Binding Report.CurrentOs}" FontSize="11.5" Foreground="{StaticResource TextSecondaryBrush}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Report.CurrentOs}"/>
                 </StackPanel>
             </Border>
 
-            <Border Style="{StaticResource CardBorderStyle}" Margin="0">
+            <!-- GPU & Storage Card -->
+            <Border Style="{StaticResource StatCardStyle}" Margin="0">
                 <StackPanel>
-                    <TextBlock Text="ĐỒ HỌA &amp; Ổ CỨNG" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource TextSecondaryBrush}"/>
-                    <TextBlock Text="{Binding Report.GpuSummary}" FontSize="12.5" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" Margin="0,6,0,4"/>
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <Border Width="24" Height="24" CornerRadius="6" Background="{StaticResource TintAmberBg}" BorderBrush="{StaticResource TintAmberBorder}" BorderThickness="1" Margin="0,0,8,0">
+                            <TextBlock Text="&#xEDA2;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets, Segoe UI Symbol" FontSize="12" Foreground="{StaticResource TintAmberText}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <TextBlock Text="ĐỒ HỌA &amp; Ổ CỨNG" FontSize="10.5" FontWeight="SemiBold" Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center"/>
+                    </StackPanel>
+                    <TextBlock Text="{Binding Report.GpuSummary}" FontSize="12.5" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Report.GpuSummary}" Margin="0,8,0,4"/>
                     <TextBlock Text="{Binding StorageSummary}" FontSize="11.5" Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap"/>
                 </StackPanel>
             </Border>
         </UniformGrid>
 
-        <!-- Recommendation Highlight Banner -->
-        <Border Grid.Row="2" Background="#064E3B" BorderBrush="#10B981" BorderThickness="1" CornerRadius="10" Padding="15,12" Margin="0,0,0,12">
-            <TextBlock Text="{Binding TopRecommendation}" FontSize="13.5" FontWeight="SemiBold" Foreground="#ECFDF5" TextWrapping="Wrap"/>
+        <!-- Recommendation Highlight Callout -->
+        <Border Grid.Row="2"
+                Background="{StaticResource TintGreenBg}"
+                BorderBrush="{StaticResource TintGreenBorder}"
+                BorderThickness="1"
+                CornerRadius="10"
+                Padding="14,10"
+                Margin="0,0,0,12">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <TextBlock Grid.Column="0" Text="&#xE73E;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets, Segoe UI Symbol" FontSize="16" Foreground="{StaticResource TintGreenText}" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                <TextBlock Grid.Column="1" Text="{Binding TopRecommendation}" FontSize="13" FontWeight="SemiBold" Foreground="#ECFDF5" TextWrapping="Wrap" VerticalAlignment="Center"/>
+            </Grid>
         </Border>
 
         <!-- Compatibility Matrix & Detail Breakdown -->
@@ -84,33 +129,60 @@
 
             <Border Grid.Column="0" Style="{StaticResource CardBorderStyle}" Margin="0">
                 <DockPanel>
-                    <TextBlock DockPanel.Dock="Top" Text="Bảng đánh giá tương thích theo hệ điều hành" FontSize="14.5" FontWeight="SemiBold" Margin="0,0,0,10"/>
-                    <DataGrid ItemsSource="{Binding Results}" SelectedItem="{Binding SelectedResult}" IsReadOnly="True">
+                    <TextBlock DockPanel.Dock="Top" Text="Bảng đánh giá tương thích theo hệ điều hành" Style="{StaticResource SectionTitleStyle}"/>
+                    <DataGrid ItemsSource="{Binding Results}" SelectedItem="{Binding SelectedResult}" IsReadOnly="True" ScrollViewer.HorizontalScrollBarVisibility="Auto">
                         <DataGrid.Columns>
-                            <DataGridTextColumn Header="Hệ điều hành" Binding="{Binding Profile.Name}" Width="*" ElementStyle="{StaticResource DataGridCellTextStyle}"/>
+                            <DataGridTextColumn Header="Hệ điều hành" Binding="{Binding Profile.Name}" Width="*" MinWidth="150" ElementStyle="{StaticResource DataGridCellTextStyle}"/>
                             <DataGridTextColumn Header="Nhóm" Binding="{Binding Profile.Family}" Width="78" ElementStyle="{StaticResource DataGridCellTextStyle}"/>
-                            <DataGridTextColumn Header="Điểm" Binding="{Binding Score}" Width="60" ElementStyle="{StaticResource DataGridCellTextStyle}"/>
-                            <DataGridTemplateColumn Header="Đánh giá" Width="175">
+                            <DataGridTemplateColumn Header="Điểm" Width="64">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
-                                        <Border CornerRadius="5" Padding="9,3" HorizontalAlignment="Left" VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding Score}" FontFamily="Cascadia Code, Consolas" FontWeight="Bold" FontSize="13" Foreground="{StaticResource AccentCyanBrush}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                            <DataGridTemplateColumn Header="Đánh giá" Width="178">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <Border CornerRadius="6" Padding="9,3" BorderThickness="1" HorizontalAlignment="Left" VerticalAlignment="Center">
                                             <Border.Style>
                                                 <Style TargetType="Border">
-                                                    <Setter Property="Background" Value="#065F46"/>
+                                                    <Setter Property="Background" Value="{StaticResource TintGreenBg}"/>
+                                                    <Setter Property="BorderBrush" Value="{StaticResource TintGreenBorder}"/>
                                                     <Style.Triggers>
                                                         <DataTrigger Binding="{Binding Verdict}" Value="CompatibleWithNotes">
-                                                            <Setter Property="Background" Value="#78350F"/>
+                                                            <Setter Property="Background" Value="{StaticResource TintAmberBg}"/>
+                                                            <Setter Property="BorderBrush" Value="{StaticResource TintAmberBorder}"/>
                                                         </DataTrigger>
                                                         <DataTrigger Binding="{Binding Verdict}" Value="CompatibleWithBypass">
-                                                            <Setter Property="Background" Value="#1E40AF"/>
+                                                            <Setter Property="Background" Value="{StaticResource TintBlueBg}"/>
+                                                            <Setter Property="BorderBrush" Value="{StaticResource TintBlueBorder}"/>
                                                         </DataTrigger>
                                                         <DataTrigger Binding="{Binding Verdict}" Value="NotRecommended">
-                                                            <Setter Property="Background" Value="#991B1B"/>
+                                                            <Setter Property="Background" Value="{StaticResource TintRedBg}"/>
+                                                            <Setter Property="BorderBrush" Value="{StaticResource TintRedBorder}"/>
                                                         </DataTrigger>
                                                     </Style.Triggers>
                                                 </Style>
                                             </Border.Style>
-                                            <TextBlock Text="{Binding VerdictLabel}" FontSize="11.5" FontWeight="SemiBold" Foreground="White"/>
+                                            <TextBlock Text="{Binding VerdictLabel}" FontSize="11.5" FontWeight="SemiBold">
+                                                <TextBlock.Style>
+                                                    <Style TargetType="TextBlock">
+                                                        <Setter Property="Foreground" Value="{StaticResource TintGreenText}"/>
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding Verdict}" Value="CompatibleWithNotes">
+                                                                <Setter Property="Foreground" Value="{StaticResource TintAmberText}"/>
+                                                            </DataTrigger>
+                                                            <DataTrigger Binding="{Binding Verdict}" Value="CompatibleWithBypass">
+                                                                <Setter Property="Foreground" Value="{StaticResource TintBlueText}"/>
+                                                            </DataTrigger>
+                                                            <DataTrigger Binding="{Binding Verdict}" Value="NotRecommended">
+                                                                <Setter Property="Foreground" Value="{StaticResource TintRedText}"/>
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </TextBlock.Style>
+                                            </TextBlock>
                                         </Border>
                                     </DataTemplate>
                                 </DataGridTemplateColumn.CellTemplate>
@@ -122,33 +194,56 @@
 
             <Border Grid.Column="2" Style="{StaticResource CardBorderStyle}" Margin="0">
                 <DockPanel>
-                    <TextBlock DockPanel.Dock="Top" Text="Chi tiết từng tiêu chí kiểm tra" FontSize="14.5" FontWeight="SemiBold" Margin="0,0,0,10"/>
-                    <TextBlock DockPanel.Dock="Bottom" Text="{Binding SelectedResult.RecommendationsText}" Foreground="#FDE68A" FontSize="12" TextWrapping="Wrap" Margin="0,10,0,0"/>
-                    <DataGrid ItemsSource="{Binding SelectedProfileChecks}" IsReadOnly="True">
+                    <TextBlock DockPanel.Dock="Top" Text="Chi tiết từng tiêu chí kiểm tra" Style="{StaticResource SectionTitleStyle}"/>
+                    <Border DockPanel.Dock="Bottom" Background="{StaticResource TintAmberBg}" BorderBrush="{StaticResource TintAmberBorder}" BorderThickness="1" CornerRadius="8" Padding="10,8" Margin="0,10,0,0">
+                        <TextBlock Text="{Binding SelectedResult.RecommendationsText}" Foreground="{StaticResource TintAmberText}" FontSize="12" TextWrapping="Wrap"/>
+                    </Border>
+                    <DataGrid ItemsSource="{Binding SelectedProfileChecks}" IsReadOnly="True" ScrollViewer.HorizontalScrollBarVisibility="Auto">
                         <DataGrid.Columns>
-                            <DataGridTextColumn Header="Tiêu chí" Binding="{Binding Criterion}" Width="125" ElementStyle="{StaticResource DataGridCellTextStyle}"/>
-                            <DataGridTextColumn Header="Thực tế" Binding="{Binding Actual}" Width="*" ElementStyle="{StaticResource DataGridCellTextStyle}"/>
-                            <DataGridTemplateColumn Header="Trạng thái" Width="96">
+                            <DataGridTextColumn Header="Tiêu chí" Binding="{Binding Criterion}" Width="120" ElementStyle="{StaticResource DataGridCellTextStyle}"/>
+                            <DataGridTextColumn Header="Thực tế" Binding="{Binding Actual}" Width="*" MinWidth="110" ElementStyle="{StaticResource DataGridCellTextStyle}"/>
+                            <DataGridTemplateColumn Header="Trạng thái" Width="98">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
-                                        <Border CornerRadius="5" Padding="8,2" HorizontalAlignment="Left" VerticalAlignment="Center">
+                                        <Border CornerRadius="6" Padding="8,2" BorderThickness="1" HorizontalAlignment="Left" VerticalAlignment="Center">
                                             <Border.Style>
                                                 <Style TargetType="Border">
-                                                    <Setter Property="Background" Value="#065F46"/>
+                                                    <Setter Property="Background" Value="{StaticResource TintGreenBg}"/>
+                                                    <Setter Property="BorderBrush" Value="{StaticResource TintGreenBorder}"/>
                                                     <Style.Triggers>
                                                         <DataTrigger Binding="{Binding Status}" Value="Warning">
-                                                            <Setter Property="Background" Value="#78350F"/>
+                                                            <Setter Property="Background" Value="{StaticResource TintAmberBg}"/>
+                                                            <Setter Property="BorderBrush" Value="{StaticResource TintAmberBorder}"/>
                                                         </DataTrigger>
                                                         <DataTrigger Binding="{Binding Status}" Value="Bypassable">
-                                                            <Setter Property="Background" Value="#1E40AF"/>
+                                                            <Setter Property="Background" Value="{StaticResource TintBlueBg}"/>
+                                                            <Setter Property="BorderBrush" Value="{StaticResource TintBlueBorder}"/>
                                                         </DataTrigger>
                                                         <DataTrigger Binding="{Binding Status}" Value="Fail">
-                                                            <Setter Property="Background" Value="#991B1B"/>
+                                                            <Setter Property="Background" Value="{StaticResource TintRedBg}"/>
+                                                            <Setter Property="BorderBrush" Value="{StaticResource TintRedBorder}"/>
                                                         </DataTrigger>
                                                     </Style.Triggers>
                                                 </Style>
                                             </Border.Style>
-                                            <TextBlock Text="{Binding Status}" FontSize="11.5" FontWeight="SemiBold" Foreground="White"/>
+                                            <TextBlock Text="{Binding Status}" FontSize="11" FontWeight="SemiBold">
+                                                <TextBlock.Style>
+                                                    <Style TargetType="TextBlock">
+                                                        <Setter Property="Foreground" Value="{StaticResource TintGreenText}"/>
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding Status}" Value="Warning">
+                                                                <Setter Property="Foreground" Value="{StaticResource TintAmberText}"/>
+                                                            </DataTrigger>
+                                                            <DataTrigger Binding="{Binding Status}" Value="Bypassable">
+                                                                <Setter Property="Foreground" Value="{StaticResource TintBlueText}"/>
+                                                            </DataTrigger>
+                                                            <DataTrigger Binding="{Binding Status}" Value="Fail">
+                                                                <Setter Property="Foreground" Value="{StaticResource TintRedText}"/>
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </TextBlock.Style>
+                                            </TextBlock>
                                         </Border>
                                     </DataTemplate>
                                 </DataGridTemplateColumn.CellTemplate>

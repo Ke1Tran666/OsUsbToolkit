@@ -17,76 +17,88 @@ public class UsbDriveService
         {
             using var diskSearcher = new ManagementObjectSearcher(
                 "SELECT DeviceID, Index, Model, Size, InterfaceType, SerialNumber FROM Win32_DiskDrive WHERE InterfaceType='USB'");
+            using var diskResults = diskSearcher.Get();
 
-            foreach (ManagementObject disk in diskSearcher.Get())
+            foreach (ManagementBaseObject disk in diskResults)
             {
-                var diskIndex = Convert.ToInt32(disk["Index"] ?? -1);
-                var model = disk["Model"]?.ToString()?.Trim() ?? "USB Storage";
-                var serial = disk["SerialNumber"]?.ToString()?.Trim() ?? "";
-                var diskId = disk["DeviceID"]?.ToString();
-                if (string.IsNullOrEmpty(diskId)) continue;
-
-                var hasVentoy = false;
-                var logicalLetters = new List<string>();
-
-                // Walk partitions of this USB physical disk
-                var escapedId = diskId.Replace("\\", "\\\\");
-                using var partSearcher = new ManagementObjectSearcher(
-                    $"ASSOCIATORS OF {{Win32_DiskDrive.DeviceID='{escapedId}'}} WHERE AssocClass = Win32_DiskDriveToDiskPartition");
-
-                foreach (ManagementObject partition in partSearcher.Get())
+                using (disk)
                 {
-                    var partId = partition["DeviceID"]?.ToString();
-                    if (string.IsNullOrEmpty(partId)) continue;
+                    var diskIndex = Convert.ToInt32(disk["Index"] ?? -1);
+                    var model = disk["Model"]?.ToString()?.Trim() ?? "USB Storage";
+                    var serial = disk["SerialNumber"]?.ToString()?.Trim() ?? "";
+                    var diskId = disk["DeviceID"]?.ToString();
+                    if (string.IsNullOrEmpty(diskId)) continue;
 
-                    using var logicalSearcher = new ManagementObjectSearcher(
-                        $"ASSOCIATORS OF {{Win32_DiskPartition.DeviceID='{partId}'}} WHERE AssocClass = Win32_LogicalDiskToPartition");
+                    var hasVentoy = false;
+                    var logicalLetters = new List<string>();
 
-                    foreach (ManagementObject logical in logicalSearcher.Get())
+                    // Walk partitions of this USB physical disk
+                    var escapedId = diskId.Replace("\\", "\\\\");
+                    using var partSearcher = new ManagementObjectSearcher(
+                        $"ASSOCIATORS OF {{Win32_DiskDrive.DeviceID='{escapedId}'}} WHERE AssocClass = Win32_DiskDriveToDiskPartition");
+                    using var partResults = partSearcher.Get();
+
+                    foreach (ManagementBaseObject partition in partResults)
                     {
-                        var letter = logical["DeviceID"]?.ToString();
-                        var label = logical["VolumeName"]?.ToString() ?? "";
-                        if (label.Equals("VTOYEFI", StringComparison.OrdinalIgnoreCase))
+                        using (partition)
                         {
-                            hasVentoy = true;
-                            continue;
-                        }
-                        if (!string.IsNullOrEmpty(letter))
-                        {
-                            logicalLetters.Add(letter.EndsWith("\\") ? letter : letter + "\\");
+                            var partId = partition["DeviceID"]?.ToString();
+                            if (string.IsNullOrEmpty(partId)) continue;
+
+                            using var logicalSearcher = new ManagementObjectSearcher(
+                                $"ASSOCIATORS OF {{Win32_DiskPartition.DeviceID='{partId}'}} WHERE AssocClass = Win32_LogicalDiskToPartition");
+                            using var logicalResults = logicalSearcher.Get();
+
+                            foreach (ManagementBaseObject logical in logicalResults)
+                            {
+                                using (logical)
+                                {
+                                    var letter = logical["DeviceID"]?.ToString();
+                                    var label = logical["VolumeName"]?.ToString() ?? "";
+                                    if (label.Equals("VTOYEFI", StringComparison.OrdinalIgnoreCase))
+                                    {
+                                        hasVentoy = true;
+                                        continue;
+                                    }
+                                    if (!string.IsNullOrEmpty(letter))
+                                    {
+                                        logicalLetters.Add(letter.EndsWith("\\") ? letter : letter + "\\");
+                                    }
+                                }
+                            }
                         }
                     }
-                }
 
-                // Also detect Ventoy via partition count / EFI label or ventoy folder
-                foreach (var rootPath in logicalLetters)
-                {
-                    if (rootPath.Equals(systemDriveLetter, StringComparison.OrdinalIgnoreCase)) continue;
-                    try
+                    // Also detect Ventoy via partition count / EFI label or ventoy folder
+                    foreach (var rootPath in logicalLetters)
                     {
-                        var driveInfo = new DriveInfo(rootPath);
-                        if (!driveInfo.IsReady) continue;
-
-                        var ventoyFolderExists = Directory.Exists(Path.Combine(rootPath, "ventoy"));
-                        var markerExists = File.Exists(Path.Combine(rootPath, ToolkitPathResolver.MarkerRelativePath));
-
-                        result.Add(new UsbDriveInfo
+                        if (rootPath.Equals(systemDriveLetter, StringComparison.OrdinalIgnoreCase)) continue;
+                        try
                         {
-                            DiskNumber = diskIndex,
-                            DriveLetter = rootPath,
-                            VolumeLabel = driveInfo.VolumeLabel,
-                            Model = model,
-                            FileSystem = driveInfo.DriveFormat,
-                            TotalBytes = driveInfo.TotalSize,
-                            FreeBytes = driveInfo.AvailableFreeSpace,
-                            HasVentoy = hasVentoy || ventoyFolderExists,
-                            HasToolkitInitialized = markerExists,
-                            SerialNumber = serial
-                        });
-                    }
-                    catch
-                    {
-                        // Ignore unreadable volume
+                            var driveInfo = new DriveInfo(rootPath);
+                            if (!driveInfo.IsReady) continue;
+
+                            var ventoyFolderExists = Directory.Exists(Path.Combine(rootPath, "ventoy"));
+                            var markerExists = File.Exists(Path.Combine(rootPath, ToolkitPathResolver.MarkerRelativePath));
+
+                            result.Add(new UsbDriveInfo
+                            {
+                                DiskNumber = diskIndex,
+                                DriveLetter = rootPath,
+                                VolumeLabel = driveInfo.VolumeLabel,
+                                Model = model,
+                                FileSystem = driveInfo.DriveFormat,
+                                TotalBytes = driveInfo.TotalSize,
+                                FreeBytes = driveInfo.AvailableFreeSpace,
+                                HasVentoy = hasVentoy || ventoyFolderExists,
+                                HasToolkitInitialized = markerExists,
+                                SerialNumber = serial
+                            });
+                        }
+                        catch
+                        {
+                            // Ignore unreadable volume
+                        }
                     }
                 }
             }

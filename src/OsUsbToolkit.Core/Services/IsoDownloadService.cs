@@ -1,3 +1,4 @@
+using System.Buffers;
 using System.Diagnostics;
 using System.Net;
 using System.Net.Http.Headers;
@@ -10,19 +11,23 @@ namespace OsUsbToolkit.Core.Services;
 
 public class IsoDownloadService
 {
+    private static readonly Lazy<HttpClient> SharedHttpClient = new(CreateDefaultHttpClient);
     private readonly HttpClient _httpClient;
 
     public IsoDownloadService(HttpClient? httpClient = null)
     {
-        _httpClient = httpClient ?? CreateDefaultHttpClient();
+        _httpClient = httpClient ?? SharedHttpClient.Value;
     }
 
     private static HttpClient CreateDefaultHttpClient()
     {
-        var handler = new HttpClientHandler
+        var handler = new SocketsHttpHandler
         {
             AllowAutoRedirect = true,
-            AutomaticDecompression = DecompressionMethods.GZip | DecompressionMethods.Deflate
+            AutomaticDecompression = DecompressionMethods.GZip | DecompressionMethods.Deflate,
+            PooledConnectionLifetime = TimeSpan.FromMinutes(5),
+            PooledConnectionIdleTimeout = TimeSpan.FromSeconds(30),
+            MaxConnectionsPerServer = 4
         };
         var client = new HttpClient(handler)
         {
@@ -39,6 +44,285 @@ public class IsoDownloadService
 
         var json = File.ReadAllText(path);
         return JsonSerializer.Deserialize<List<IsoDownloadCatalogItem>>(json) ?? new List<IsoDownloadCatalogItem>();
+    }
+
+    public static string ResolveTargetDirectory(string usbRoot, OsCategory category, bool isExternalTool = false)
+    {
+        if (isExternalTool)
+        {
+            return Path.Combine(usbRoot, "OSUSB_Tools", "downloads");
+        }
+
+        var subFolder = category switch
+        {
+            OsCategory.Windows => "Windows",
+            OsCategory.Linux => "Linux",
+            OsCategory.Rescue => "Rescue",
+            _ => ""
+        };
+
+        return string.IsNullOrEmpty(subFolder)
+            ? Path.Combine(usbRoot, "ISO")
+            : Path.Combine(usbRoot, "ISO", subFolder);
+    }
+
+    public static string ResolveExpectedDestinationPath(
+        string usbRoot,
+        OsCategory category,
+        string? downloadUrl = null,
+        string? customFileName = null,
+        bool isExternalTool = false)
+    {
+        var targetDir = ResolveTargetDirectory(usbRoot, category, isExternalTool);
+        var fileName = SanitizeFileName(string.IsNullOrWhiteSpace(customFileName)
+            ? ExtractFileNameFromUrl(downloadUrl ?? string.Empty, isExternalTool ? "MicrosoftTool.exe" : "DownloadedOS.iso")
+            : customFileName);
+
+        if (!isExternalTool && !fileName.EndsWith(".iso", StringComparison.OrdinalIgnoreCase))
+        {
+            fileName += ".iso";
+        }
+
+        return Path.Combine(targetDir, fileName);
+    }
+
+    public static LocalIsoMatch CheckExistingDirectFile(
+        string? usbRoot,
+        OsCategory category,
+        string? downloadUrl = null,
+        string? customFileName = null,
+        bool isExternalTool = false)
+    {
+        if (string.IsNullOrWhiteSpace(usbRoot) || !Directory.Exists(usbRoot))
+        {
+            return new LocalIsoMatch { Status = LocalIsoStatus.NotChecked };
+        }
+
+        var expectedPath = ResolveExpectedDestinationPath(usbRoot, category, downloadUrl, customFileName, isExternalTool);
+        if (File.Exists(expectedPath))
+        {
+            var fi = new FileInfo(expectedPath);
+            if (fi.Length > 0)
+            {
+                return new LocalIsoMatch
+                {
+                    Status = LocalIsoStatus.Exists,
+                    FilePath = fi.FullName,
+                    FileName = fi.Name,
+                    FileSizeBytes = fi.Length,
+                    LastModified = fi.LastWriteTime
+                };
+            }
+        }
+
+        var partPath = expectedPath + ".part";
+        if (File.Exists(partPath))
+        {
+            var pfi = new FileInfo(partPath);
+            if (pfi.Length > 0)
+            {
+                return new LocalIsoMatch
+                {
+                    Status = LocalIsoStatus.PartialDownload,
+                    FilePath = pfi.FullName,
+                    FileName = pfi.Name,
+                    FileSizeBytes = pfi.Length,
+                    LastModified = pfi.LastWriteTime
+                };
+            }
+        }
+
+        return new LocalIsoMatch { Status = LocalIsoStatus.NotFound };
+    }
+
+    public Dictionary<string, LocalIsoMatch> DetectExistingCatalogFiles(
+        IEnumerable<IsoDownloadCatalogItem> catalogItems,
+        string? usbRoot)
+    {
+        var items = catalogItems.ToList();
+        var results = new Dictionary<string, LocalIsoMatch>(StringComparer.OrdinalIgnoreCase);
+
+        if (string.IsNullOrWhiteSpace(usbRoot) || !Directory.Exists(usbRoot))
+        {
+            foreach (var item in items)
+            {
+                results[item.Id] = new LocalIsoMatch { Status = LocalIsoStatus.NotChecked };
+            }
+            return results;
+        }
+
+        var isoFiles = new List<FileInfo>();
+        var isoPartFiles = new List<FileInfo>();
+        var toolFiles = new List<FileInfo>();
+        var toolPartFiles = new List<FileInfo>();
+
+        var isoRoot = Path.Combine(usbRoot, "ISO");
+        CollectFilesSafe(isoRoot, "*.iso", SearchOption.AllDirectories, isoFiles);
+        CollectFilesSafe(isoRoot, "*.iso.part", SearchOption.AllDirectories, isoPartFiles);
+
+        // Also scan top-level usbRoot in case user chose a plain folder containing ISOs directly
+        CollectFilesSafe(usbRoot, "*.iso", SearchOption.TopDirectoryOnly, isoFiles);
+        CollectFilesSafe(usbRoot, "*.iso.part", SearchOption.TopDirectoryOnly, isoPartFiles);
+
+        var toolsDir = Path.Combine(usbRoot, "OSUSB_Tools", "downloads");
+        CollectFilesSafe(toolsDir, "*.exe", SearchOption.TopDirectoryOnly, toolFiles);
+        CollectFilesSafe(toolsDir, "*.exe.part", SearchOption.TopDirectoryOnly, toolPartFiles);
+        CollectFilesSafe(usbRoot, "*.exe", SearchOption.TopDirectoryOnly, toolFiles);
+        CollectFilesSafe(usbRoot, "*.exe.part", SearchOption.TopDirectoryOnly, toolPartFiles);
+
+        // Deduplicate by full path (case-insensitive)
+        isoFiles = DeduplicateFiles(isoFiles);
+        isoPartFiles = DeduplicateFiles(isoPartFiles);
+        toolFiles = DeduplicateFiles(toolFiles);
+        toolPartFiles = DeduplicateFiles(toolPartFiles);
+
+        foreach (var item in items)
+        {
+            bool isTool = item.DownloadKind == IsoDownloadKind.MicrosoftTool;
+            var preferredDir = ResolveTargetDirectory(usbRoot, item.Category, isTool);
+            var completedCandidates = isTool ? toolFiles : isoFiles;
+            var partialCandidates = isTool ? toolPartFiles : isoPartFiles;
+
+            var matchedCompleted = FindBestMatch(item, completedCandidates, preferredDir, stripPartSuffix: false);
+            if (matchedCompleted != null)
+            {
+                results[item.Id] = new LocalIsoMatch
+                {
+                    Status = LocalIsoStatus.Exists,
+                    FilePath = matchedCompleted.FullName,
+                    FileName = matchedCompleted.Name,
+                    FileSizeBytes = matchedCompleted.Length,
+                    LastModified = matchedCompleted.LastWriteTime
+                };
+                continue;
+            }
+
+            var matchedPartial = FindBestMatch(item, partialCandidates, preferredDir, stripPartSuffix: true);
+            if (matchedPartial != null)
+            {
+                results[item.Id] = new LocalIsoMatch
+                {
+                    Status = LocalIsoStatus.PartialDownload,
+                    FilePath = matchedPartial.FullName,
+                    FileName = matchedPartial.Name,
+                    FileSizeBytes = matchedPartial.Length,
+                    LastModified = matchedPartial.LastWriteTime
+                };
+                continue;
+            }
+
+            results[item.Id] = new LocalIsoMatch { Status = LocalIsoStatus.NotFound };
+        }
+
+        return results;
+    }
+
+    public static bool MatchesCatalogItemFileName(IsoDownloadCatalogItem item, string fileName)
+    {
+        if (string.IsNullOrWhiteSpace(fileName)) return false;
+
+        if (!string.IsNullOrWhiteSpace(item.SuggestedFileName) &&
+            fileName.Equals(item.SuggestedFileName, StringComparison.OrdinalIgnoreCase))
+        {
+            return true;
+        }
+
+        if (!string.IsNullOrWhiteSpace(item.IsoFilenamePattern))
+        {
+            try
+            {
+                if (Regex.IsMatch(fileName, $"^(?:{item.IsoFilenamePattern})$", RegexOptions.IgnoreCase))
+                    return true;
+            }
+            catch
+            {
+                // Ignore invalid regex in user-edited catalog
+            }
+        }
+
+        if (!string.IsNullOrWhiteSpace(item.LocalFilePattern))
+        {
+            try
+            {
+                if (Regex.IsMatch(fileName, item.LocalFilePattern, RegexOptions.IgnoreCase))
+                    return true;
+            }
+            catch
+            {
+                // Ignore invalid regex in user-edited catalog
+            }
+        }
+
+        return false;
+    }
+
+    private static FileInfo? FindBestMatch(
+        IsoDownloadCatalogItem item,
+        List<FileInfo> candidates,
+        string preferredDir,
+        bool stripPartSuffix)
+    {
+        var normalizedPreferred = Path.GetFullPath(preferredDir).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+
+        var matches = new List<(FileInfo File, bool InPreferredDir, bool ExactName)>();
+        foreach (var fi in candidates)
+        {
+            if (fi.Length <= 0) continue;
+            var nameToMatch = stripPartSuffix && fi.Name.EndsWith(".part", StringComparison.OrdinalIgnoreCase)
+                ? fi.Name[..^5]
+                : fi.Name;
+
+            if (!MatchesCatalogItemFileName(item, nameToMatch)) continue;
+
+            var parentDir = fi.DirectoryName != null
+                ? Path.GetFullPath(fi.DirectoryName).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)
+                : string.Empty;
+
+            bool inPreferred = parentDir.Equals(normalizedPreferred, StringComparison.OrdinalIgnoreCase);
+            bool exactName = !string.IsNullOrWhiteSpace(item.SuggestedFileName) &&
+                             nameToMatch.Equals(item.SuggestedFileName, StringComparison.OrdinalIgnoreCase);
+
+            matches.Add((fi, inPreferred, exactName));
+        }
+
+        return matches
+            .OrderByDescending(m => m.InPreferredDir)
+            .ThenByDescending(m => m.ExactName)
+            .ThenByDescending(m => m.File.LastWriteTimeUtc)
+            .ThenByDescending(m => m.File.Name, StringComparer.OrdinalIgnoreCase)
+            .Select(m => m.File)
+            .FirstOrDefault();
+    }
+
+    private static void CollectFilesSafe(string directory, string searchPattern, SearchOption option, List<FileInfo> target)
+    {
+        if (!Directory.Exists(directory)) return;
+        try
+        {
+            foreach (var path in Directory.EnumerateFiles(directory, searchPattern, option))
+            {
+                try
+                {
+                    target.Add(new FileInfo(path));
+                }
+                catch
+                {
+                    // Skip inaccessible file
+                }
+            }
+        }
+        catch
+        {
+            // Skip inaccessible directory
+        }
+    }
+
+    private static List<FileInfo> DeduplicateFiles(List<FileInfo> files)
+    {
+        return files
+            .GroupBy(f => f.FullName, StringComparer.OrdinalIgnoreCase)
+            .Select(g => g.First())
+            .ToList();
     }
 
     public static string? ExtractIsoFileNameFromDirectoryHtml(string htmlContent, string regexPattern)
@@ -150,7 +434,8 @@ public class IsoDownloadService
         bool verifyChecksum = true,
         bool autoUpdateVentoyConfig = true,
         IProgress<IsoDownloadProgress>? progress = null,
-        CancellationToken ct = default)
+        CancellationToken ct = default,
+        bool overwriteExisting = false)
     {
         progress?.Report(new IsoDownloadProgress
         {
@@ -170,7 +455,8 @@ public class IsoDownloadService
             autoUpdateVentoyConfig,
             isExternalTool: item.DownloadKind == IsoDownloadKind.MicrosoftTool,
             progress,
-            ct);
+            ct,
+            overwriteExisting);
     }
 
     public async Task<IsoDownloadResult> DownloadDirectUrlToUsbAsync(
@@ -183,7 +469,8 @@ public class IsoDownloadService
         bool autoUpdateVentoyConfig = true,
         bool isExternalTool = false,
         IProgress<IsoDownloadProgress>? progress = null,
-        CancellationToken ct = default)
+        CancellationToken ct = default,
+        bool overwriteExisting = false)
     {
         if (!Uri.TryCreate(downloadUrl, UriKind.Absolute, out var uri) ||
             (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps))
@@ -191,24 +478,7 @@ public class IsoDownloadService
             throw new ArgumentException("Đường dẫn URL không hợp lệ (cần bắt đầu bằng http:// hoặc https://).");
         }
 
-        string targetDir;
-        if (isExternalTool)
-        {
-            targetDir = Path.Combine(usbRoot, "OSUSB_Tools", "downloads");
-        }
-        else
-        {
-            var subFolder = category switch
-            {
-                OsCategory.Windows => "Windows",
-                OsCategory.Linux => "Linux",
-                OsCategory.Rescue => "Rescue",
-                _ => ""
-            };
-            targetDir = string.IsNullOrEmpty(subFolder)
-                ? Path.Combine(usbRoot, "ISO")
-                : Path.Combine(usbRoot, "ISO", subFolder);
-        }
+        string targetDir = ResolveTargetDirectory(usbRoot, category, isExternalTool);
 
         Directory.CreateDirectory(targetDir);
 
@@ -223,6 +493,11 @@ public class IsoDownloadService
 
         var finalPath = Path.Combine(targetDir, fileName);
         var partPath = finalPath + ".part";
+
+        if (!overwriteExisting && File.Exists(finalPath) && new FileInfo(finalPath).Length > 0)
+        {
+            return await BuildAlreadyExistsResultAsync(finalPath, fileName, downloadUrl, expectedSha256, verifyChecksum, progress, ct);
+        }
 
         long existingPartLength = File.Exists(partPath) ? new FileInfo(partPath).Length : 0;
 
@@ -264,6 +539,11 @@ public class IsoDownloadService
                     fileName = SanitizeFileName(Path.GetFileName(dispName));
                     finalPath = Path.Combine(targetDir, fileName);
                     partPath = finalPath + ".part";
+
+                    if (!overwriteExisting && File.Exists(finalPath) && new FileInfo(finalPath).Length > 0)
+                    {
+                        return await BuildAlreadyExistsResultAsync(finalPath, fileName, downloadUrl, expectedSha256, verifyChecksum, progress, ct);
+                    }
                 }
             }
 
@@ -296,50 +576,57 @@ public class IsoDownloadService
                     : $"Đang tải {fileName}..."
             });
 
-            const int bufferSize = 256 * 1024;
-            var buffer = new byte[bufferSize];
+            const int bufferSize = 128 * 1024; // Pooled buffer avoids LOH allocations
+            var buffer = ArrayPool<byte>.Shared.Rent(bufferSize);
             long downloadedBytes = existingPartLength;
             long sessionBytes = 0;
             var sw = Stopwatch.StartNew();
             var lastReport = TimeSpan.Zero;
 
-            await using (var remoteStream = await activeResponse.Content.ReadAsStreamAsync(ct))
-            await using (var fileStream = new FileStream(
-                partPath,
-                isResuming ? FileMode.Append : FileMode.Create,
-                FileAccess.Write,
-                FileShare.None,
-                bufferSize,
-                useAsync: true))
+            try
             {
-                int read;
-                while ((read = await remoteStream.ReadAsync(buffer.AsMemory(0, buffer.Length), ct)) > 0)
+                await using (var remoteStream = await activeResponse.Content.ReadAsStreamAsync(ct))
+                await using (var fileStream = new FileStream(
+                    partPath,
+                    isResuming ? FileMode.Append : FileMode.Create,
+                    FileAccess.Write,
+                    FileShare.None,
+                    4096,
+                    FileOptions.Asynchronous | FileOptions.SequentialScan))
                 {
-                    await fileStream.WriteAsync(buffer.AsMemory(0, read), ct);
-                    downloadedBytes += read;
-                    sessionBytes += read;
-
-                    if (sw.Elapsed - lastReport >= TimeSpan.FromMilliseconds(250))
+                    int read;
+                    while ((read = await remoteStream.ReadAsync(buffer.AsMemory(0, bufferSize), ct)) > 0)
                     {
-                        lastReport = sw.Elapsed;
-                        double speedMb = sw.Elapsed.TotalSeconds > 0.1
-                            ? (sessionBytes / (1024.0 * 1024.0)) / sw.Elapsed.TotalSeconds
-                            : 0;
-                        double? etaSec = (totalBytes > 0 && speedMb > 0.01)
-                            ? ((totalBytes - downloadedBytes) / (1024.0 * 1024.0)) / speedMb
-                            : null;
+                        await fileStream.WriteAsync(buffer.AsMemory(0, read), ct);
+                        downloadedBytes += read;
+                        sessionBytes += read;
 
-                        progress?.Report(new IsoDownloadProgress
+                        if (sw.Elapsed - lastReport >= TimeSpan.FromMilliseconds(250))
                         {
-                            Stage = "Downloading",
-                            BytesDownloaded = downloadedBytes,
-                            TotalBytes = totalBytes,
-                            SpeedMbPerSec = speedMb,
-                            EtaSeconds = etaSec,
-                            StatusMessage = FormatDownloadStatus(fileName, downloadedBytes, totalBytes, speedMb, etaSec)
-                        });
+                            lastReport = sw.Elapsed;
+                            double speedMb = sw.Elapsed.TotalSeconds > 0.1
+                                ? (sessionBytes / (1024.0 * 1024.0)) / sw.Elapsed.TotalSeconds
+                                : 0;
+                            double? etaSec = (totalBytes > 0 && speedMb > 0.01)
+                                ? ((totalBytes - downloadedBytes) / (1024.0 * 1024.0)) / speedMb
+                                : null;
+
+                            progress?.Report(new IsoDownloadProgress
+                            {
+                                Stage = "Downloading",
+                                BytesDownloaded = downloadedBytes,
+                                TotalBytes = totalBytes,
+                                SpeedMbPerSec = speedMb,
+                                EtaSeconds = etaSec,
+                                StatusMessage = FormatDownloadStatus(fileName, downloadedBytes, totalBytes, speedMb, etaSec)
+                            });
+                        }
                     }
                 }
+            }
+            finally
+            {
+                ArrayPool<byte>.Shared.Return(buffer);
             }
         }
 
@@ -452,9 +739,80 @@ public class IsoDownloadService
         return string.IsNullOrWhiteSpace(clean) ? "DownloadedOS.iso" : clean;
     }
 
+    private static async Task<IsoDownloadResult> BuildAlreadyExistsResultAsync(
+        string finalPath,
+        string fileName,
+        string downloadUrl,
+        string? expectedSha256,
+        bool verifyChecksum,
+        IProgress<IsoDownloadProgress>? progress,
+        CancellationToken ct)
+    {
+        var fi = new FileInfo(finalPath);
+        string sizeText = fi.Length >= 1024L * 1024 * 1024
+            ? $"{fi.Length / (1024.0 * 1024.0 * 1024.0):F2} GB"
+            : $"{fi.Length / (1024.0 * 1024.0):F1} MB";
+
+        string actualSha = string.Empty;
+        bool? checksumVerified = null;
+
+        if (verifyChecksum && !string.IsNullOrWhiteSpace(expectedSha256))
+        {
+            progress?.Report(new IsoDownloadProgress
+            {
+                Stage = "Verifying",
+                BytesDownloaded = fi.Length,
+                TotalBytes = fi.Length,
+                StatusMessage = $"File {fileName} đã tồn tại — đang kiểm chứng SHA-256..."
+            });
+
+            actualSha = await ComputeSha256Async(finalPath, ct);
+            checksumVerified = actualSha.Equals(expectedSha256, StringComparison.OrdinalIgnoreCase);
+
+            if (checksumVerified == false)
+            {
+                return new IsoDownloadResult
+                {
+                    Success = false,
+                    AlreadyExisted = true,
+                    SavedFilePath = finalPath,
+                    ResolvedUrl = downloadUrl,
+                    ActualSha256 = actualSha,
+                    ExpectedSha256 = expectedSha256,
+                    ChecksumVerified = false,
+                    Message = $"File {fileName} đã tồn tại nhưng mã SHA-256 không khớp bản chính hãng! Hãy chọn tải lại để ghi đè."
+                };
+            }
+        }
+
+        var msg = checksumVerified == true
+            ? $"File {fileName} ({sizeText}) đã tồn tại và khớp SHA-256 chính hãng tại {finalPath}. Đã bỏ qua tải lại."
+            : $"File {fileName} ({sizeText}) đã tồn tại tại {finalPath}. Đã bỏ qua tải lại.";
+
+        progress?.Report(new IsoDownloadProgress
+        {
+            Stage = "Completed",
+            BytesDownloaded = 100,
+            TotalBytes = 100,
+            StatusMessage = msg
+        });
+
+        return new IsoDownloadResult
+        {
+            Success = true,
+            AlreadyExisted = true,
+            SavedFilePath = finalPath,
+            ResolvedUrl = downloadUrl,
+            ActualSha256 = actualSha,
+            ExpectedSha256 = expectedSha256,
+            ChecksumVerified = checksumVerified,
+            Message = msg
+        };
+    }
+
     private static async Task<string> ComputeSha256Async(string filePath, CancellationToken ct)
     {
-        await using var stream = new FileStream(filePath, FileMode.Open, FileAccess.Read, FileShare.Read, 1024 * 1024, useAsync: true);
+        await using var stream = new FileStream(filePath, FileMode.Open, FileAccess.Read, FileShare.Read, 128 * 1024, FileOptions.Asynchronous | FileOptions.SequentialScan);
         var hash = await SHA256.HashDataAsync(stream, ct);
         return Convert.ToHexString(hash).ToLowerInvariant();
     }

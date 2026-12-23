@@ -139,4 +139,81 @@ public class BackupServiceTests
             if (Directory.Exists(fakeDrive)) Directory.Delete(fakeDrive, true);
         }
     }
+
+    [Fact]
+    public async Task RestoreBackup_FromFolderWithAndWithoutManifest_RestoresFilesCorrectly()
+    {
+        var root = Path.Combine(Path.GetTempPath(), "OsUsbToolkit_FolderRestore_" + Guid.NewGuid().ToString("N"));
+        var toolkitNoManifest = Path.Combine(root, "Backup_NoManifest");
+        var plainFolder = Path.Combine(root, "MyManualFolder");
+        var restoreProfile = Path.Combine(root, "RestoredProfile");
+
+        Directory.CreateDirectory(Path.Combine(toolkitNoManifest, "Data", "Documents"));
+        Directory.CreateDirectory(Path.Combine(toolkitNoManifest, "Data", "Drive_C_Tool"));
+        Directory.CreateDirectory(Path.Combine(plainFolder, "SubA"));
+        Directory.CreateDirectory(restoreProfile);
+
+        await File.WriteAllTextAsync(Path.Combine(toolkitNoManifest, "Data", "Documents", "doc1.txt"), "doc-content");
+        await File.WriteAllTextAsync(Path.Combine(toolkitNoManifest, "Data", "Drive_C_Tool", "tool.txt"), "tool-content");
+        await File.WriteAllTextAsync(Path.Combine(plainFolder, "SubA", "hello.txt"), "plain-content");
+
+        try
+        {
+            var service = new BackupService();
+
+            // 1. Restore toolkit backup folder that has NO backup_manifest.json
+            var (r1, f1, _) = await service.RestoreBackupAsync(toolkitNoManifest, restoreProfile, verifySha256: true);
+            Assert.Equal(2, r1);
+            Assert.Equal(0, f1);
+            Assert.Equal("doc-content", await File.ReadAllTextAsync(Path.Combine(restoreProfile, "Documents", "doc1.txt")));
+            Assert.Equal("tool-content", await File.ReadAllTextAsync(Path.Combine(restoreProfile, "Restored_Backups", "Drive_C_Tool", "tool.txt")));
+
+            // 2. Restore plain folder directly
+            var (r2, f2, _) = await service.RestoreBackupAsync(plainFolder, restoreProfile, verifySha256: false);
+            Assert.Equal(1, r2);
+            Assert.Equal(0, f2);
+            Assert.Equal("plain-content", await File.ReadAllTextAsync(Path.Combine(restoreProfile, "Restored_Backups", "MyManualFolder", "SubA", "hello.txt")));
+        }
+        finally
+        {
+            if (Directory.Exists(root)) Directory.Delete(root, true);
+        }
+    }
+
+    [Fact]
+    public async Task RestoreBackup_ToCustomDestinationDrive_PreservesOriginalDriveLayout()
+    {
+        var root = Path.Combine(Path.GetTempPath(), "OsUsbToolkit_CustomDest_" + Guid.NewGuid().ToString("N"));
+        var backupFolder = Path.Combine(root, "Backup_DriveD");
+        var targetDriveD = Path.Combine(root, "FakeDriveD");
+
+        Directory.CreateDirectory(Path.Combine(backupFolder, "Data", "Drive_D_Projects", "App1"));
+        Directory.CreateDirectory(Path.Combine(backupFolder, "Data", "Drive_D_RootFiles"));
+        Directory.CreateDirectory(Path.Combine(backupFolder, "Data", "Custom_MyTools"));
+        Directory.CreateDirectory(targetDriveD);
+
+        await File.WriteAllTextAsync(Path.Combine(backupFolder, "Data", "Drive_D_Projects", "App1", "main.cs"), "code");
+        await File.WriteAllTextAsync(Path.Combine(backupFolder, "Data", "Drive_D_RootFiles", "readme.txt"), "root-doc");
+        await File.WriteAllTextAsync(Path.Combine(backupFolder, "Data", "Custom_MyTools", "tool.cfg"), "cfg");
+
+        try
+        {
+            var service = new BackupService();
+            var (restored, failed, _) = await service.RestoreBackupAsync(
+                backupFolder,
+                targetUserProfileRoot: targetDriveD,
+                verifySha256: false,
+                restoreToCustomDestination: true);
+
+            Assert.Equal(3, restored);
+            Assert.Equal(0, failed);
+            Assert.Equal("code", await File.ReadAllTextAsync(Path.Combine(targetDriveD, "Projects", "App1", "main.cs")));
+            Assert.Equal("root-doc", await File.ReadAllTextAsync(Path.Combine(targetDriveD, "readme.txt")));
+            Assert.Equal("cfg", await File.ReadAllTextAsync(Path.Combine(targetDriveD, "MyTools", "tool.cfg")));
+        }
+        finally
+        {
+            if (Directory.Exists(root)) Directory.Delete(root, true);
+        }
+    }
 }

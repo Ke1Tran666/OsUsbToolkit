@@ -120,8 +120,8 @@ public class SoftwareViewModel : ObservableObject
         set => SetProperty(ref _isInstalling, value);
     }
 
-    private readonly StringBuilder _logBuilder = new();
-    public string LogOutput => _logBuilder.ToString();
+    private readonly BoundedLogBuffer _logBuffer = new(200);
+    public string LogOutput => _logBuffer.Text;
 
     public ICommand ScanInstalledCommand { get; }
     public ICommand SelectDefaultCommand { get; }
@@ -256,6 +256,7 @@ public class SoftwareViewModel : ObservableObject
         finally
         {
             IsInstalling = false;
+            SystemMemoryOptimizer.TrimMemory(compactLoh: false);
         }
     }
 
@@ -274,7 +275,7 @@ public class SoftwareViewModel : ObservableObject
 
     private void AppendLog(string msg)
     {
-        _logBuilder.AppendLine($"[{DateTime.Now:HH:mm:ss}] {msg}");
+        _logBuffer.AppendLine($"[{DateTime.Now:HH:mm:ss}] {msg}");
         OnPropertyChanged(nameof(LogOutput));
     }
 }
